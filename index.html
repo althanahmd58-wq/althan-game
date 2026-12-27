@@ -411,6 +411,13 @@ db.position.y = 0.9; db.castShadow = true;
 const dl = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.35, 1.9), new THREE.MeshStandardMaterial({ color: 0xc0392b }));
 dl.position.y = 1.9;
 dropGroup.add(db, dl); dropGroup.position.set(0, 0, -4); scene.add(dropGroup);
+obstacles.push({
+  x: dropGroup.position.x,
+  z: dropGroup.position.z,
+  w: 1.9,
+  d: 1.9,
+  box: new THREE.Box3().setFromObject(dropGroup)
+});
 
 function createSoldierMesh(suitColor = 0x3b444b) {
   const g = new THREE.Group();
@@ -620,14 +627,30 @@ function drawMinimap() {
   miniCtx.restore();
 }
 
-function isBlocked(pos, radius = 0.65) {
-  for (const o of obstacles) if (o.box.clone().expandByScalar(radius).containsPoint(new THREE.Vector3(pos.x, 1, pos.z))) return true;
+function isBlocked(pos, radius = 0.9) {
+  for (const o of obstacles) {
+    if (o.box.clone().expandByScalar(radius).containsPoint(new THREE.Vector3(pos.x, 1, pos.z))) {
+      return true;
+    }
+  }
   return false;
+}
+
+function getSafeSpawn(zCenter = null, xSpread = 32, zSpread = 8) {
+  for (let i = 0; i < 60; i++) {
+    const x = (Math.random() - 0.5) * xSpread;
+    const z = zCenter !== null
+      ? zCenter + (Math.random() - 0.5) * zSpread
+      : (Math.random() - 0.5) * zSpread;
+    const pos = new THREE.Vector3(x, 0, z);
+    if (!isBlocked(pos, 1.4)) return pos;
+  }
+  return new THREE.Vector3(0, 0, 26);
 }
 
 function getTeamSpawn(team) {
   const zBase = team === 'blue' ? 28 : -28;
-  return new THREE.Vector3((Math.random() - 0.5) * 32, 0, zBase + (Math.random() - 0.5) * 8);
+  return getSafeSpawn(zBase, 32, 8);
 }
 
 function ensureRemotePlayer(id, team) {
@@ -982,8 +1005,18 @@ function animate() {
     if (keys['KeyD']) move.add(right); if (keys['KeyA']) move.sub(right);
     move.addScaledVector(right, joyVec.x).addScaledVector(forward, -joyVec.y);
     if (move.lengthSq() > 0) {
-      const next = playerPos.clone().add(move.normalize().multiplyScalar(8.5 * dt));
-      if (!isBlocked(next)) playerPos.copy(next);
+      const step = move.normalize().multiplyScalar(8.5 * dt);
+
+      const nextX = playerPos.clone();
+      nextX.x += step.x;
+      if (!isBlocked(nextX, 0.9)) playerPos.x = nextX.x;
+
+      const nextZ = playerPos.clone();
+      nextZ.z += step.z;
+      if (!isBlocked(nextZ, 0.9)) playerPos.z = nextZ.z;
+
+      playerPos.x = Math.max(-58, Math.min(58, playerPos.x));
+      playerPos.z = Math.max(-58, Math.min(58, playerPos.z));
     }
 
     camera.position.set(playerPos.x, 1.72, playerPos.z);
@@ -1072,7 +1105,7 @@ function animate() {
               updateHUD();
               if (teamScores.blue >= TEAM_TARGET_KILLS || teamScores.red >= TEAM_TARGET_KILLS) endTeamMatch();
             } else {
-              playerPos.set((Math.random() - 0.5) * 40, 0, (Math.random() - 0.5) * 40);
+              playerPos.copy(getSafeSpawn(null, 40, 40));
               showToast('تمت تصفيتك! عدت للمعركة'); updateHUD();
               if (deaths >= SOLO_TARGET_KILLS) endMatch(false);
             }
