@@ -24,7 +24,7 @@
   }
   .panel h3 { color: #ffd166; font-size: 1rem; margin-bottom: 10px; }
 
-  .diff-group { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .diff-group, .team-group { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
   .btn {
     padding: 10px 20px; font-size: 0.98rem; font-weight: bold; border: none; border-radius: 8px;
     cursor: pointer; background: #f5a623; color: #111; transition: 0.15s;
@@ -32,8 +32,13 @@
   .btn:hover { transform: scale(1.03); background: #ffb84d; }
   .btn.diff { background: #2c3539; color: #fff; border: 2px solid #4f5b62; padding: 7px 12px; font-size: 0.88rem; }
   .btn.diff.active { background: #e67e22; border-color: #f5a623; color: #fff; }
+  .btn.team { flex: 1; padding: 8px 12px; font-size: 0.92rem; color: #fff; border: 2px solid transparent; opacity: 0.72; }
+  .btn.team.blue { background: #1f5f8b; }
+  .btn.team.red { background: #922b21; }
+  .btn.team.active { opacity: 1; border-color: #ffd166; transform: scale(1.02); }
   .btn.online { background: #2980b9; color: #fff; }
   .btn.online:hover { background: #3498db; }
+  .btn.layout { background: #27ae60; color: #fff; width: 100%; max-width: 440px; margin-top: 2px; }
 
   .bot-counter {
     display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px;
@@ -47,32 +52,64 @@
 
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
   .top-bar {
-    position: absolute; top: 10px; left: 12px; right: 12px;
+    position: absolute; top: 10px; left: 10px; right: 10px;
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
   }
   .stat-box {
     background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.2);
-    padding: 6px 12px; border-radius: 8px; font-weight: bold; font-size: 0.88rem;
+    padding: 5px 10px; border-radius: 8px; font-weight: bold; font-size: 0.82rem;
   }
-  .hp-wrap { width: 140px; height: 11px; background: #333; border-radius: 6px; overflow: hidden; margin-top: 4px; }
+  .team-score-blue { color: #5dade2; }
+  .team-score-red { color: #ec7063; }
+  .hp-wrap { width: 120px; height: 10px; background: #333; border-radius: 6px; overflow: hidden; margin-top: 3px; }
   .hp-fill { height: 100%; background: linear-gradient(90deg, #e74c3c, #2ecc71); width: 100%; transition: width 0.15s; }
 
   #weaponBar {
-    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 6px; pointer-events: auto;
+    position: absolute; top: 112px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; pointer-events: auto; z-index: 12; align-items: center;
   }
   .w-btn {
-    background: rgba(0,0,0,0.65); border: 2px solid rgba(255,255,255,0.25);
-    color: #fff; padding: 7px 12px; border-radius: 8px; font-weight: bold; font-size: 0.82rem; cursor: pointer;
+    background: rgba(0,0,0,0.68); border: 2px solid rgba(255,255,255,0.25);
+    color: #fff; padding: 5px 10px; border-radius: 8px; font-weight: bold; font-size: 0.78rem; cursor: pointer;
+    white-space: nowrap;
   }
   .w-btn.active { border-color: #f5a623; background: rgba(245, 166, 35, 0.25); color: #ffd166; }
 
-  #minimapWrap {
-    position: absolute; bottom: 16px; right: 16px; width: 120px; height: 120px;
-    border-radius: 50%; border: 3px solid rgba(245, 166, 35, 0.85);
-    overflow: hidden; background: rgba(18, 24, 22, 0.82);
+  #editHudBtn {
+    background: rgba(39, 174, 96, 0.88); border: 2px solid rgba(255,255,255,0.4);
+    color: #fff; padding: 5px 9px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; cursor: pointer;
   }
-  #minimap { width: 100%; height: 100%; display: block; }
+
+  /* العناصر القابلة للنقل */
+  .customizable { touch-action: none; }
+  body.editing-hud .customizable {
+    outline: 3px dashed #ffd166 !important;
+    outline-offset: 3px;
+    cursor: grab !important;
+    z-index: 40 !important;
+  }
+  body.editing-hud #lookZone { pointer-events: none; }
+
+  #layoutToolbar {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 20, 22, 0.94); border: 2px solid #ffd166;
+    border-radius: 12px; padding: 10px 14px; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: calc(100% - 28px); max-width: 420px; pointer-events: auto;
+  }
+  #layoutToolbar span { font-size: 0.86rem; color: #ffd166; font-weight: bold; }
+  .toolbar-btns { display: flex; gap: 8px; width: 100%; justify-content: center; }
+  .toolbar-btns button { padding: 7px 14px; font-size: 0.84rem; font-weight: bold; border: none; border-radius: 7px; cursor: pointer; }
+  #saveLayoutBtn { background: #27ae60; color: #fff; }
+  #resetLayoutBtn { background: #e67e22; color: #fff; }
+  #cancelLayoutBtn { background: #7f8c8d; color: #fff; }
+
+  #minimapWrap {
+    position: fixed; bottom: 14px; right: 14px; width: 108px; height: 108px;
+    border-radius: 50%; border: 3px solid rgba(245, 166, 35, 0.85);
+    overflow: hidden; background: rgba(18, 24, 22, 0.82); pointer-events: auto; z-index: 12;
+  }
+  #minimap { width: 100%; height: 100%; display: block; pointer-events: none; }
 
   #crosshair {
     position: absolute; top: 50%; left: 50%; width: 22px; height: 22px;
@@ -82,38 +119,51 @@
   #crosshair::before { top: 10px; left: 0; width: 22px; height: 2px; }
   #crosshair::after { left: 10px; top: 0; width: 2px; height: 22px; }
 
-  /* عصاية الحركة ظاهرة دائماً */
+  /* عصاية الحركة */
   #joystickZone {
-    position: absolute; bottom: 26px; left: 22px; width: 112px; height: 112px;
+    position: fixed; bottom: 20px; left: 16px; width: 112px; height: 112px;
     border-radius: 50%; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.35);
-    pointer-events: auto; display: flex; touch-action: none;
+    pointer-events: auto; display: flex; touch-action: none; z-index: 12;
   }
   #joystickKnob {
     position: absolute; top: 31px; left: 31px; width: 50px; height: 50px;
-    border-radius: 50%; background: rgba(245, 166, 35, 0.88);
+    border-radius: 50%; background: rgba(245, 166, 35, 0.9);
     pointer-events: none;
   }
 
-  /* منطقة اللف (النص اليمين من الشاشة) */
-  #lookZone {
-    position: fixed; top: 60px; right: 0; width: 55vw; height: calc(100vh - 200px);
-    pointer-events: auto; z-index: 9; touch-action: none;
+  /* عصاية إطلاق النار والدوران */
+  #fireZone {
+    position: fixed; bottom: 138px; right: 16px; width: 112px; height: 112px;
+    border-radius: 50%; background: rgba(231, 76, 60, 0.16); border: 2px solid rgba(231, 76, 60, 0.65);
+    pointer-events: auto; display: flex; align-items: center; justify-content: center;
+    touch-action: none; z-index: 12;
+  }
+  #fireKnob {
+    position: absolute; top: 28px; left: 28px; width: 56px; height: 56px;
+    border-radius: 50%; background: rgba(231, 76, 60, 0.92); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; font-size: 0.8rem; pointer-events: none;
+    border: 2px solid rgba(255,255,255,0.5);
   }
 
-  #mobileBtns {
-    position: absolute; bottom: 150px; right: 16px; display: flex; gap: 10px; pointer-events: auto; z-index: 12;
+  #reloadBtn {
+    position: fixed; bottom: 150px; right: 140px;
+    width: 50px; height: 50px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.45);
+    background: rgba(52, 152, 219, 0.88); color: #fff;
+    font-weight: bold; font-size: 0.72rem; pointer-events: auto; z-index: 12;
   }
-  .m-btn {
-    width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45);
-    background: rgba(231, 76, 60, 0.86); color: #fff; font-weight: bold; font-size: 0.8rem;
-    touch-action: none;
+
+  #lookZone {
+    position: fixed; top: 150px; right: 0; width: 55vw; height: calc(100vh - 300px);
+    pointer-events: auto; z-index: 8; touch-action: none;
   }
-  .m-btn.reload { background: rgba(52, 152, 219, 0.86); width: 50px; height: 50px; align-self: center; }
 
   #msgToast {
-    position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
-    background: rgba(245, 166, 35, 0.92); color: #111; padding: 5px 15px;
-    border-radius: 20px; font-weight: bold; font-size: 0.88rem; opacity: 0; transition: opacity 0.25s;
+    position: absolute; top: 148px; left: 50%; transform: translateX(-50%);
+    background: rgba(245, 166, 35, 0.92); color: #111; padding: 4px 14px;
+    border-radius: 20px; font-weight: bold; font-size: 0.84rem; opacity: 0; transition: opacity 0.25s;
+    z-index: 13;
   }
 </style>
 </head>
@@ -124,10 +174,24 @@
 <!-- شاشة البداية -->
 <div id="startScreen" class="overlay">
   <h1>ساحة الحرب 3D</h1>
-  <p>اجمع <strong>10 قتلات</strong> للفوز! (<strong>WASD</strong> حركة • <strong>الأسهم أو سحب يمين الشاشة أو زر الإطلاق</strong> للف • <strong>1/2/3</strong> أسلحة • <strong>R</strong> تعبئة)</p>
+  <p>فريق أزرق ضد فريق أحمر (أونلاين بدون بوتات) • أو العب لوحدك ضد البوتات للتدريب</p>
 
   <div class="panel">
-    <h3>إعدادات البوتات (للتدريب أو اللعب الفردي)</h3>
+    <h3>اللعب أونلاين — فريقين (بدون بوتات)</h3>
+    <div class="team-group">
+      <button class="btn team blue active" data-team="blue" type="button">🔵 الفريق الأزرق</button>
+      <button class="btn team red" data-team="red" type="button">🔴 الفريق الأحمر</button>
+    </div>
+    <button id="hostBtn" class="btn online" style="width:100%;">إنشاء غرفة فريقين جديدة</button>
+    <div class="join-row">
+      <input id="roomInput" placeholder="اكتب كود الغرفة (مثال: WAR-1234)">
+      <button id="joinBtn" class="btn online">انضمام</button>
+    </div>
+    <div id="roomStatus"></div>
+  </div>
+
+  <div class="panel">
+    <h3>تدريب فردي (أنت ضد البوتات)</h3>
     <div class="diff-group">
       <button class="btn diff" data-diff="easy">سهل</button>
       <button class="btn diff active" data-diff="medium">متوسط</button>
@@ -143,15 +207,7 @@
     <button id="playSoloBtn" class="btn" style="width:100%;">ابدأ ضد البوتات</button>
   </div>
 
-  <div class="panel">
-    <h3>اللعب أونلاين مع أصحابك (PeerJS)</h3>
-    <button id="hostBtn" class="btn online" style="width:100%;">إنشاء غرفة جديدة</button>
-    <div class="join-row">
-      <input id="roomInput" placeholder="اكتب كود الغرفة (مثال: WAR-1234)">
-      <button id="joinBtn" class="btn online">انضمام</button>
-    </div>
-    <div id="roomStatus"></div>
-  </div>
+  <button id="openLayoutBtn" class="btn layout">⚙ تخصيص أماكن الأزرار والخريطة</button>
 </div>
 
 <!-- شاشة النهاية -->
@@ -159,6 +215,16 @@
   <h1 id="endTitle">انتهت المعركة</h1>
   <p id="endStats"></p>
   <button id="restartBtn" class="btn">العودة للقائمة</button>
+</div>
+
+<!-- شريط حفظ أماكن الأزرار -->
+<div id="layoutToolbar" class="hidden">
+  <span>اسحب الخريطة أو العصايات أو زر التعبئة لأي مكان يعجبك</span>
+  <div class="toolbar-btns">
+    <button id="saveLayoutBtn" type="button">حفظ الأماكن</button>
+    <button id="resetLayoutBtn" type="button">افتراضي</button>
+    <button id="cancelLayoutBtn" type="button">إلغاء</button>
+  </div>
 </div>
 
 <!-- واجهة اللعب -->
@@ -169,31 +235,40 @@
       الصحة: <span id="hpText">100</span>%
       <div class="hp-wrap"><div id="hpFill" class="hp-fill"></div></div>
     </div>
-    <div class="stat-box">القتلات: <span id="killsText">0</span> / 10 &nbsp;|&nbsp; الوفيات: <span id="deathsText">0</span></div>
+    <div class="stat-box" id="scoreHud">
+      القتلات: <span id="killsText">0</span> / 10 &nbsp;|&nbsp; الوفيات: <span id="deathsText">0</span>
+    </div>
+    <div class="stat-box" id="teamScoreHud" style="display:none;">
+      <span class="team-score-blue">🔵 <span id="blueScoreText">0</span></span>
+      &nbsp;|&nbsp;
+      <span class="team-score-red">🔴 <span id="redScoreText">0</span></span>
+      &nbsp;(الهدف: 20)
+    </div>
     <div class="stat-box" id="roomHud" style="display:none; color:#3498db;"></div>
     <div class="stat-box"><span id="weaponName">M416</span> — <span id="ammoText">30</span> / <span id="maxAmmoText">30</span></div>
   </div>
-  <div id="msgToast"></div>
-  <div id="crosshair"></div>
   <div id="weaponBar">
     <button class="w-btn active" data-w="m4">1: M416</button>
     <button class="w-btn" data-w="shotgun">2: شوتجن</button>
     <button class="w-btn" data-w="sniper">3: سنايبر</button>
+    <button id="editHudBtn" type="button" title="تخصيص أماكن الأزرار">⚙</button>
   </div>
-  <div id="minimapWrap"><canvas id="minimap" width="120" height="120"></canvas></div>
-  <div id="joystickZone"><div id="joystickKnob"></div></div>
-  <div id="mobileBtns">
-    <button class="m-btn reload" id="reloadBtn">تعبئة</button>
-    <button class="m-btn" id="fireBtn">إطلاق</button>
-  </div>
+  <div id="msgToast"></div>
+  <div id="crosshair"></div>
+  <div id="minimapWrap" class="customizable"><canvas id="minimap" width="108" height="108"></canvas></div>
+  <div id="joystickZone" class="customizable"><div id="joystickKnob"></div></div>
+  <button id="reloadBtn" class="customizable">تعبئة</button>
+  <div id="fireZone" class="customizable"><div id="fireKnob">إطلاق</div></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <script>
-const TARGET_KILLS = 10;
+const SOLO_TARGET_KILLS = 10;
+const TEAM_TARGET_KILLS = 20;
 let difficulty = 'medium';
 let customBotCount = 3;
+let myTeam = 'blue'; // 'blue' أو 'red'
 
 const DIFF_CONFIG = {
   easy:   { label: 'سهل',   botSpeed: 3.2, fireCooldown: 1.5,  accuracy: 0.25, damage: 7 },
@@ -201,6 +276,12 @@ const DIFF_CONFIG = {
   hard:   { label: 'صعب',   botSpeed: 5.8, fireCooldown: 0.58, accuracy: 0.07, damage: 16 },
   expert: { label: 'خبير',  botSpeed: 6.9, fireCooldown: 0.36, accuracy: 0.03, damage: 22 }
 };
+
+document.querySelectorAll('.btn.team').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.btn.team').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  myTeam = btn.dataset.team;
+}));
 
 document.getElementById('botMinus').addEventListener('click', () => {
   if (customBotCount > 1) customBotCount--;
@@ -325,21 +406,26 @@ function createSoldierMesh(suitColor = 0x3b444b) {
   return g;
 }
 
-let playing = false, isOnline = false;
+let playing = false, isOnline = false, isHost = false, editingHud = false, openedFromStart = false;
 let hp = 100, reloading = false, kills = 0, deaths = 0;
+let teamScores = { blue: 0, red: 0 };
 let yaw = 0, pitch = 0;
 const playerPos = new THREE.Vector3(0, 0, 26);
 const keys = {};
 let bots = [], bullets = [], pickups = [];
-let joyVec = { x: 0, y: 0 }, firing = false, lastShot = 0;
+let joyVec = { x: 0, y: 0 }, fireJoyVec = { x: 0, y: 0 }, firing = false, lastShot = 0;
 
-let peer = null, conn = null, remoteMesh = null, remotePos = new THREE.Vector3(0, 0, -26);
+// === تعدد اللاعبين في نفس الغرفة (Host Relay) ===
+let peer = null, myId = '', currentRoomCode = '';
+let hostConn = null;        // للضيف فقط: اتصاله بالمضيف
+const clientConns = {};     // للمضيف فقط: { peerId: DataConnection }
+const remotePlayers = {};   // للجميع: { peerId: { team, mesh, targetPos, yaw } }
 let lastSync = 0;
 
 function showToast(text) {
   const t = document.getElementById('msgToast');
   t.textContent = text; t.style.opacity = 1;
-  clearTimeout(t._timer); t._timer = setTimeout(() => t.style.opacity = 0, 1700);
+  clearTimeout(t._timer); t._timer = setTimeout(() => t.style.opacity = 0, 1800);
 }
 
 function updateHUD() {
@@ -348,6 +434,8 @@ function updateHUD() {
   document.getElementById('hpFill').style.width = `${Math.max(0, hp)}%`;
   document.getElementById('killsText').textContent = kills;
   document.getElementById('deathsText').textContent = deaths;
+  document.getElementById('blueScoreText').textContent = teamScores.blue;
+  document.getElementById('redScoreText').textContent = teamScores.red;
   document.getElementById('weaponName').textContent = w.name;
   document.getElementById('ammoText').textContent = reloading ? '...' : w.ammo;
   document.getElementById('maxAmmoText').textContent = w.maxAmmo;
@@ -360,27 +448,217 @@ function switchWeapon(key) {
   showToast(`السلاح: ${WEAPONS[key].name}`); updateHUD();
 }
 
+// === نظام تخصيص وحفظ أماكن الخريطة والأزرار ===
+const LAYOUT_KEY = 'war3d_hud_layout_v1';
+const CUSTOM_IDS = ['minimapWrap', 'joystickZone', 'fireZone', 'reloadBtn'];
+let tempBackupLayout = {};
+
+function applySavedLayout() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LAYOUT_KEY)); } catch (e) {}
+  if (!saved) return;
+  CUSTOM_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && saved[id]) {
+      el.style.left = saved[id].left; el.style.top = saved[id].top;
+      el.style.right = 'auto'; el.style.bottom = 'auto';
+    }
+  });
+}
+function resetLayoutStyles() {
+  CUSTOM_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.bottom = ''; }
+  });
+}
+function snapshotLayout() {
+  const snap = {};
+  CUSTOM_IDS.forEach(id => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    snap[id] = { left: r.left + 'px', top: r.top + 'px' };
+  });
+  return snap;
+}
+function enterLayoutMode(fromStart = false) {
+  openedFromStart = fromStart; editingHud = true; firing = false;
+  resetJoy(); resetFireJoy();
+  tempBackupLayout = snapshotLayout();
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('layoutToolbar').classList.remove('hidden');
+  document.body.classList.add('editing-hud');
+  drawMinimap();
+}
+function exitLayoutMode(restore = false) {
+  editingHud = false;
+  document.body.classList.remove('editing-hud');
+  document.getElementById('layoutToolbar').classList.add('hidden');
+  if (restore) {
+    CUSTOM_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && tempBackupLayout[id]) {
+        el.style.left = tempBackupLayout[id].left; el.style.top = tempBackupLayout[id].top;
+        el.style.right = 'auto'; el.style.bottom = 'auto';
+      }
+    });
+  }
+  if (openedFromStart) {
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('startScreen').classList.remove('hidden');
+  }
+}
+
+document.getElementById('openLayoutBtn').addEventListener('click', () => enterLayoutMode(true));
+document.getElementById('editHudBtn').addEventListener('click', () => enterLayoutMode(false));
+document.getElementById('saveLayoutBtn').addEventListener('click', () => {
+  localStorage.setItem(LAYOUT_KEY, JSON.stringify(snapshotLayout()));
+  exitLayoutMode(false);
+  showToast('تم حفظ أماكن الأزرار والخريطة!');
+});
+document.getElementById('resetLayoutBtn').addEventListener('click', () => {
+  localStorage.removeItem(LAYOUT_KEY); resetLayoutStyles();
+  showToast('تمت إعادة الأماكن للوضع الافتراضي');
+});
+document.getElementById('cancelLayoutBtn').addEventListener('click', () => exitLayoutMode(true));
+
+CUSTOM_IDS.forEach(id => {
+  const el = document.getElementById(id);
+  let dragId = null, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+  function startDrag(cx, cy, pointerId) {
+    if (!editingHud) return;
+    dragId = pointerId;
+    const r = el.getBoundingClientRect();
+    origLeft = r.left; origTop = r.top; startX = cx; startY = cy;
+    el.style.right = 'auto'; el.style.bottom = 'auto';
+    el.style.left = origLeft + 'px'; el.style.top = origTop + 'px';
+  }
+  function moveDrag(cx, cy) {
+    if (!editingHud || dragId === null) return;
+    const nl = Math.max(0, Math.min(window.innerWidth - el.offsetWidth, origLeft + (cx - startX)));
+    const nt = Math.max(0, Math.min(window.innerHeight - el.offsetHeight, origTop + (cy - startY)));
+    el.style.left = nl + 'px'; el.style.top = nt + 'px';
+  }
+  function endDrag() { dragId = null; }
+  el.addEventListener('touchstart', e => { if (!editingHud) return; e.preventDefault(); e.stopPropagation(); const t = e.changedTouches[0]; startDrag(t.clientX, t.clientY, t.identifier); });
+  el.addEventListener('touchmove', e => { if (!editingHud || dragId === null) return; e.preventDefault(); e.stopPropagation(); for (const t of e.changedTouches) if (t.identifier === dragId) moveDrag(t.clientX, t.clientY); });
+  el.addEventListener('touchend', endDrag); el.addEventListener('touchcancel', endDrag);
+  el.addEventListener('mousedown', e => { if (!editingHud) return; e.preventDefault(); e.stopPropagation(); startDrag(e.clientX, e.clientY, 'mouse'); });
+  window.addEventListener('mousemove', e => { if (dragId === 'mouse') moveDrag(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => { if (dragId === 'mouse') endDrag(); });
+});
+applySavedLayout();
+
 const miniCtx = document.getElementById('minimap').getContext('2d');
 function drawMinimap() {
-  const size = 120, half = size / 2, scale = 0.92;
+  const size = 108, half = size / 2, scale = 0.84;
   miniCtx.clearRect(0, 0, size, size);
   miniCtx.fillStyle = 'rgba(20, 28, 25, 0.9)'; miniCtx.fillRect(0, 0, size, size);
   miniCtx.save(); miniCtx.translate(half, half);
   miniCtx.fillStyle = '#6c7a73';
   for (const o of obstacles) miniCtx.fillRect((o.x - playerPos.x) * scale - (o.w * scale) / 2, (o.z - playerPos.z) * scale - (o.d * scale) / 2, o.w * scale, o.d * scale);
-  miniCtx.fillStyle = '#3498db'; miniCtx.beginPath(); miniCtx.arc((dropGroup.position.x - playerPos.x) * scale, (dropGroup.position.z - playerPos.z) * scale, 4, 0, Math.PI * 2); miniCtx.fill();
+  miniCtx.fillStyle = '#f1c40f'; miniCtx.beginPath(); miniCtx.arc((dropGroup.position.x - playerPos.x) * scale, (dropGroup.position.z - playerPos.z) * scale, 4, 0, Math.PI * 2); miniCtx.fill();
   miniCtx.fillStyle = '#2ecc71'; for (const p of pickups) { miniCtx.beginPath(); miniCtx.arc((p.position.x - playerPos.x) * scale, (p.position.z - playerPos.z) * scale, 3, 0, Math.PI * 2); miniCtx.fill(); }
   miniCtx.fillStyle = '#e74c3c'; for (const b of bots) { miniCtx.beginPath(); miniCtx.arc((b.mesh.position.x - playerPos.x) * scale, (b.mesh.position.z - playerPos.z) * scale, 3.6, 0, Math.PI * 2); miniCtx.fill(); }
-  if (remoteMesh) {
-    miniCtx.fillStyle = '#9b59b6'; miniCtx.beginPath(); miniCtx.arc((remoteMesh.position.x - playerPos.x) * scale, (remoteMesh.position.z - playerPos.z) * scale, 4.5, 0, Math.PI * 2); miniCtx.fill();
-  }
-  miniCtx.rotate(-yaw); miniCtx.fillStyle = '#f5a623'; miniCtx.beginPath(); miniCtx.moveTo(0, -6); miniCtx.lineTo(4.5, 5); miniCtx.lineTo(-4.5, 5); miniCtx.closePath(); miniCtx.fill();
+  Object.values(remotePlayers).forEach(rp => {
+    miniCtx.fillStyle = rp.team === 'blue' ? '#3498db' : '#e74c3c';
+    miniCtx.beginPath();
+    miniCtx.arc((rp.mesh.position.x - playerPos.x) * scale, (rp.mesh.position.z - playerPos.z) * scale, 4.4, 0, Math.PI * 2);
+    miniCtx.fill();
+  });
+  miniCtx.rotate(-yaw);
+  miniCtx.fillStyle = isOnline ? (myTeam === 'blue' ? '#5dade2' : '#ec7063') : '#f5a623';
+  miniCtx.beginPath(); miniCtx.moveTo(0, -6); miniCtx.lineTo(4.5, 5); miniCtx.lineTo(-4.5, 5); miniCtx.closePath(); miniCtx.fill();
   miniCtx.restore();
 }
 
 function isBlocked(pos, radius = 0.65) {
   for (const o of obstacles) if (o.box.clone().expandByScalar(radius).containsPoint(new THREE.Vector3(pos.x, 1, pos.z))) return true;
   return false;
+}
+
+function getTeamSpawn(team) {
+  const zBase = team === 'blue' ? 28 : -28;
+  return new THREE.Vector3((Math.random() - 0.5) * 32, 0, zBase + (Math.random() - 0.5) * 8);
+}
+
+function ensureRemotePlayer(id, team) {
+  if (!id || id === myId) return null;
+  if (remotePlayers[id]) {
+    if (team && remotePlayers[id].team !== team) {
+      scene.remove(remotePlayers[id].mesh);
+      remotePlayers[id].team = team;
+      remotePlayers[id].mesh = createSoldierMesh(team === 'blue' ? 0x1f618d : 0x922b21);
+      remotePlayers[id].mesh.position.copy(remotePlayers[id].targetPos);
+      scene.add(remotePlayers[id].mesh);
+    }
+    return remotePlayers[id];
+  }
+  const color = team === 'blue' ? 0x1f618d : 0x922b21;
+  const mesh = createSoldierMesh(color);
+  const startPos = getTeamSpawn(team || 'red');
+  mesh.position.copy(startPos);
+  scene.add(mesh);
+  remotePlayers[id] = { team: team || 'red', mesh, targetPos: startPos.clone(), yaw: 0 };
+  return remotePlayers[id];
+}
+
+function removeRemotePlayer(id) {
+  if (remotePlayers[id]) {
+    scene.remove(remotePlayers[id].mesh);
+    delete remotePlayers[id];
+  }
+}
+
+function sendNet(msg) {
+  if (!isOnline) return;
+  const payload = Object.assign({ from: myId, team: myTeam }, msg);
+  if (isHost) {
+    Object.values(clientConns).forEach(c => { if (c.open) c.send(payload); });
+  } else if (hostConn && hostConn.open) {
+    hostConn.send(payload);
+  }
+}
+
+function handleNetData(data, senderPeerId) {
+  if (!data || data.from === myId) return;
+
+  // المضيف يعيد إرسال الرسالة لباقي اللاعبين في الغرفة
+  if (isHost) {
+    Object.entries(clientConns).forEach(([pid, c]) => {
+      if (pid !== senderPeerId && c.open) c.send(data);
+    });
+  }
+
+  if (data.type === 'join') {
+    ensureRemotePlayer(data.from, data.team);
+    showToast(data.team === 'blue' ? 'انضم لاعب للفريق الأزرق' : 'انضم لاعب للفريق الأحمر');
+    if (isHost && senderPeerId && clientConns[senderPeerId] && clientConns[senderPeerId].open) {
+      clientConns[senderPeerId].send({ type: 'scores', scores: teamScores, from: myId });
+    }
+  } else if (data.type === 'move') {
+    const rp = ensureRemotePlayer(data.from, data.team);
+    if (rp) {
+      rp.targetPos.set(data.p[0], 0, data.p[2]);
+      rp.yaw = data.y;
+    }
+  } else if (data.type === 'shoot') {
+    shootBullet(new THREE.Vector3(...data.o), new THREE.Vector3(...data.d), false, data.s, data.dmg, data.team, data.from);
+  } else if (data.type === 'kill') {
+    if (data.scores) {
+      teamScores = data.scores;
+    } else if (data.killerTeam) {
+      teamScores[data.killerTeam]++;
+    }
+    updateHUD();
+    if (teamScores.blue >= TEAM_TARGET_KILLS || teamScores.red >= TEAM_TARGET_KILLS) {
+      endTeamMatch();
+    }
+  } else if (data.type === 'scores') {
+    teamScores = data.scores;
+    updateHUD();
+  } else if (data.type === 'leave') {
+    removeRemotePlayer(data.from);
+  }
 }
 
 function spawnBot() {
@@ -398,14 +676,15 @@ function spawnPickup(pos) {
   med.position.set(pos.x, 0.45, pos.z); scene.add(med); pickups.push(med);
 }
 
-function shootBullet(origin, dir, fromPlayer, speed, damage) {
-  const b = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({ color: fromPlayer ? 0xffd166 : 0xff5555 }));
+function shootBullet(origin, dir, fromPlayer, speed, damage, team = myTeam, ownerId = myId) {
+  const color = fromPlayer ? 0xffd166 : (team === 'blue' ? 0x5dade2 : 0xff5555);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({ color }));
   b.position.copy(origin); scene.add(b);
-  bullets.push({ mesh: b, dir: dir.clone().normalize(), speed, damage, life: 1.5, fromPlayer });
+  bullets.push({ mesh: b, dir: dir.clone().normalize(), speed, damage, life: 1.5, fromPlayer, team, ownerId });
 }
 
 function playerFire() {
-  if (!playing || reloading) return;
+  if (!playing || editingHud || reloading) return;
   const w = WEAPONS[currentWeaponKey];
   const now = performance.now() / 1000;
   if (now - lastShot < w.rate) return;
@@ -417,12 +696,13 @@ function playerFire() {
   for (let i = 0; i < w.pellets; i++) {
     const dir = baseDir.clone();
     dir.x += (Math.random() - 0.5) * w.spread; dir.y += (Math.random() - 0.5) * w.spread; dir.z += (Math.random() - 0.5) * w.spread;
-    shootBullet(start, dir, true, w.speed, w.damage);
-    if (conn && conn.open) conn.send({ type: 'shoot', o: [start.x, start.y, start.z], d: [dir.x, dir.y, dir.z], s: w.speed, dmg: w.damage });
+    shootBullet(start, dir, true, w.speed, w.damage, myTeam, myId);
+    if (isOnline) sendNet({ type: 'shoot', o: [start.x, start.y, start.z], d: [dir.x, dir.y, dir.z], s: w.speed, dmg: w.damage });
   }
 }
 
 function startReload() {
+  if (editingHud) return;
   const w = WEAPONS[currentWeaponKey];
   if (reloading || w.ammo === w.maxAmmo) return;
   reloading = true; updateHUD(); playSimpleTone(320, 520, 0.14); showToast('جاري إعادة التلقيم...');
@@ -438,16 +718,42 @@ function endMatch(won) {
   document.getElementById('endStats').textContent = `القتلات: ${kills} | الوفيات: ${deaths}`;
 }
 
+function endTeamMatch() {
+  playing = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  const winner = teamScores.blue >= TEAM_TARGET_KILLS ? 'blue' : 'red';
+  const iWon = winner === myTeam;
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('endScreen').classList.remove('hidden');
+  document.getElementById('endTitle').textContent = iWon
+    ? (winner === 'blue' ? '🏆 فاز الفريق الأزرق!' : '🏆 فاز الفريق الأحمر!')
+    : (winner === 'blue' ? 'انتهت — فاز الفريق الأزرق' : 'انتهت — فاز الفريق الأحمر');
+  document.getElementById('endStats').textContent = `الأزرق: ${teamScores.blue} | الأحمر: ${teamScores.red} — قتلاتك: ${kills}`;
+}
+
 function startGame(onlineMode = false, roomCode = '') {
   initAudio();
   isOnline = onlineMode;
+  currentRoomCode = roomCode;
   document.getElementById('startScreen').classList.add('hidden');
   document.getElementById('endScreen').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
+  applySavedLayout();
 
   const roomHud = document.getElementById('roomHud');
-  if (isOnline && roomCode) { roomHud.style.display = 'block'; roomHud.textContent = `الغرفة: ${roomCode}`; }
-  else roomHud.style.display = 'none';
+  const scoreHud = document.getElementById('scoreHud');
+  const teamScoreHud = document.getElementById('teamScoreHud');
+
+  if (isOnline) {
+    roomHud.style.display = 'block';
+    roomHud.textContent = `الغرفة: ${roomCode}`;
+    scoreHud.style.display = 'none';
+    teamScoreHud.style.display = 'block';
+  } else {
+    roomHud.style.display = 'none';
+    scoreHud.style.display = 'block';
+    teamScoreHud.style.display = 'none';
+  }
 
   bots.forEach(b => scene.remove(b.mesh)); bots = [];
   bullets.forEach(b => scene.remove(b.mesh)); bullets = [];
@@ -455,61 +761,64 @@ function startGame(onlineMode = false, roomCode = '') {
   Object.values(WEAPONS).forEach(w => w.ammo = w.maxAmmo);
 
   hp = 100; reloading = false; kills = 0; deaths = 0;
-  playerPos.set(0, 0, isOnline && conn && !peer.id.startsWith('WAR-') ? -26 : 26);
-  yaw = 0; pitch = 0; playing = true; updateHUD();
-
-  if (!isOnline) {
+  teamScores = { blue: 0, red: 0 };
+  if (isOnline) {
+    playerPos.copy(getTeamSpawn(myTeam));
+    yaw = myTeam === 'blue' ? 0 : Math.PI;
+    pitch = 0;
+    sendNet({ type: 'join' });
+    showToast(myTeam === 'blue' ? 'أنت في الفريق الأزرق! (بدون بوتات)' : 'أنت في الفريق الأحمر! (بدون بوتات)');
+  } else {
+    playerPos.set(0, 0, 26);
+    yaw = 0; pitch = 0;
     for (let i = 0; i < customBotCount; i++) spawnBot();
     showToast(`ضد ${customBotCount} بوت — المستوى: ${DIFF_CONFIG[difficulty].label}`);
-  } else {
-    if (!remoteMesh) {
-      remoteMesh = createSoldierMesh(0x5b3b8c);
-      scene.add(remoteMesh);
-    }
-    showToast('بدأ القتال الأونلاين ضد صديقك!');
   }
+  playing = true; updateHUD();
 }
 
-function setupConnection(c, roomCode) {
-  conn = c;
-  conn.on('open', () => {
-    document.getElementById('roomStatus').textContent = '✅ تم الاتصال بصديقك! جاري بدء المباراة...';
-    setTimeout(() => startGame(true, roomCode), 700);
-  });
-  conn.on('data', data => {
-    if (data.type === 'move' && remoteMesh) {
-      remotePos.set(data.p[0], 0, data.p[2]);
-      remoteMesh.position.lerp(remotePos, 0.5);
-      remoteMesh.rotation.y = data.y + Math.PI;
-    } else if (data.type === 'shoot') {
-      shootBullet(new THREE.Vector3(...data.o), new THREE.Vector3(...data.d), false, data.s, data.dmg);
-    } else if (data.type === 'killed') {
-      kills++; updateHUD(); showToast('🔥 قتلت صديقك!');
-      if (kills >= TARGET_KILLS) endMatch(true);
-    }
-  });
-  conn.on('close', () => showToast('انفصل صديقك عن الغرفة'));
-}
-
+// === إنشاء غرفة فريقين (المضيف) ===
 document.getElementById('hostBtn').addEventListener('click', () => {
   const code = 'WAR-' + Math.floor(1000 + Math.random() * 9000);
-  document.getElementById('roomStatus').textContent = 'جاري إنشاء الغرفة...';
+  document.getElementById('roomStatus').textContent = 'جاري إنشاء غرفة الفريقين...';
   if (peer) peer.destroy();
+  Object.keys(clientConns).forEach(k => delete clientConns[k]);
+  Object.keys(remotePlayers).forEach(removeRemotePlayer);
+  isHost = true;
   peer = new Peer(code);
-  peer.on('open', () => {
-    document.getElementById('roomStatus').textContent = `كود غرفتك: ${code} (ابعته لصاحبك واستناه يدخل)`;
+  peer.on('open', id => {
+    myId = id;
+    document.getElementById('roomStatus').textContent = `كود الغرفة: ${code} — ابعته لصحابك`;
+    startGame(true, code);
   });
-  peer.on('connection', c => setupConnection(c, code));
+  peer.on('connection', c => {
+    clientConns[c.peer] = c;
+    c.on('data', d => handleNetData(d, c.peer));
+    c.on('close', () => {
+      delete clientConns[c.peer];
+      removeRemotePlayer(c.peer);
+      sendNet({ type: 'leave', from: c.peer });
+    });
+  });
   peer.on('error', err => { document.getElementById('roomStatus').textContent = `خطأ في الاتصال: ${err.type}`; });
 });
 
+// === الانضمام لغرفة فريقين (الضيف) ===
 document.getElementById('joinBtn').addEventListener('click', () => {
   const code = document.getElementById('roomInput').value.trim().toUpperCase();
   if (!code) { document.getElementById('roomStatus').textContent = 'اكتب كود الغرفة أولاً'; return; }
   document.getElementById('roomStatus').textContent = `جاري الاتصال بـ ${code}...`;
   if (peer) peer.destroy();
+  Object.keys(remotePlayers).forEach(removeRemotePlayer);
+  isHost = false;
   peer = new Peer();
-  peer.on('open', () => { setupConnection(peer.connect(code), code); });
+  peer.on('open', id => {
+    myId = id;
+    hostConn = peer.connect(code);
+    hostConn.on('open', () => { startGame(true, code); });
+    hostConn.on('data', d => handleNetData(d, code));
+    hostConn.on('close', () => showToast('انقطع الاتصال بالمضيف'));
+  });
   peer.on('error', err => { document.getElementById('roomStatus').textContent = `تعذر الانضمام: ${err.type}`; });
 });
 
@@ -518,7 +827,7 @@ document.querySelectorAll('.btn.diff[data-diff]').forEach(btn => btn.addEventLis
   btn.classList.add('active'); difficulty = btn.dataset.diff;
 }));
 document.querySelectorAll('.w-btn').forEach(btn => btn.addEventListener('click', () => switchWeapon(btn.dataset.w)));
-document.getElementById('playSoloBtn').addEventListener('click', () => { startGame(false); });
+document.getElementById('playSoloBtn').addEventListener('click', () => { isHost = false; startGame(false); });
 document.getElementById('restartBtn').addEventListener('click', () => {
   document.getElementById('endScreen').classList.add('hidden');
   document.getElementById('startScreen').classList.remove('hidden');
@@ -533,17 +842,15 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => keys[e.code] = false);
 
-// === التحكم في اللف على الكمبيوتر (الماوس + السحب) ===
 let lastMouseX = null, lastMouseY = null;
 window.addEventListener('mousedown', e => {
-  if (!playing) return;
-  if (e.target.closest('button') || e.target.closest('#joystickZone')) return;
-  firing = true;
-  lastMouseX = e.clientX; lastMouseY = e.clientY;
+  if (!playing || editingHud) return;
+  if (e.target.closest('button') || e.target.closest('.customizable') || e.target.closest('#layoutToolbar')) return;
+  firing = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
 });
 window.addEventListener('mouseup', () => { firing = false; lastMouseX = null; lastMouseY = null; });
 window.addEventListener('mousemove', e => {
-  if (!playing) return;
+  if (!playing || editingHud) return;
   if (document.pointerLockElement === canvas) {
     yaw -= e.movementX * 0.0028;
     pitch = Math.max(-0.6, Math.min(0.6, pitch - e.movementY * 0.0022));
@@ -555,16 +862,15 @@ window.addEventListener('mousemove', e => {
   }
 });
 
-// === التحكم في اللف باللمس (سحب يمين الشاشة على الموبايل) ===
 const lookZone = document.getElementById('lookZone');
 let lookTouchId = null, lastLookX = 0, lastLookY = 0;
 lookZone.addEventListener('touchstart', e => {
-  if (lookTouchId !== null) return;
-  const t = e.changedTouches[0];
-  lookTouchId = t.identifier;
+  if (editingHud || lookTouchId !== null) return;
+  const t = e.changedTouches[0]; lookTouchId = t.identifier;
   lastLookX = t.clientX; lastLookY = t.clientY;
 });
 lookZone.addEventListener('touchmove', e => {
+  if (editingHud) return;
   e.preventDefault();
   for (const t of e.changedTouches) {
     if (t.identifier === lookTouchId) {
@@ -575,12 +881,9 @@ lookZone.addEventListener('touchmove', e => {
     }
   }
 });
-lookZone.addEventListener('touchend', e => {
-  for (const t of e.changedTouches) if (t.identifier === lookTouchId) lookTouchId = null;
-});
+lookZone.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === lookTouchId) lookTouchId = null; });
 lookZone.addEventListener('touchcancel', () => lookTouchId = null);
 
-// === عصاية الحركة (تعمل باللمس أو الماوس) ===
 const joyZone = document.getElementById('joystickZone'), joyKnob = document.getElementById('joystickKnob');
 let joyTouchId = null;
 function updateJoy(clientX, clientY) {
@@ -591,94 +894,43 @@ function updateJoy(clientX, clientY) {
   joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
   joyVec = { x: dx / max, y: dy / max };
 }
-function resetJoy() {
-  joyTouchId = null;
-  joyKnob.style.transform = 'translate(0,0)';
-  joyVec = { x: 0, y: 0 };
-}
-joyZone.addEventListener('touchstart', e => {
-  e.preventDefault();
-  const t = e.changedTouches[0];
-  joyTouchId = t.identifier;
-  updateJoy(t.clientX, t.clientY);
-});
-joyZone.addEventListener('touchmove', e => {
-  e.preventDefault();
-  for (const t of e.changedTouches) if (t.identifier === joyTouchId) updateJoy(t.clientX, t.clientY);
-});
-joyZone.addEventListener('touchend', e => {
-  for (const t of e.changedTouches) if (t.identifier === joyTouchId) resetJoy();
-});
+function resetJoy() { joyTouchId = null; joyKnob.style.transform = 'translate(0,0)'; joyVec = { x: 0, y: 0 }; }
+joyZone.addEventListener('touchstart', e => { if (editingHud) return; e.preventDefault(); const t = e.changedTouches[0]; joyTouchId = t.identifier; updateJoy(t.clientX, t.clientY); });
+joyZone.addEventListener('touchmove', e => { if (editingHud) return; e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyTouchId) updateJoy(t.clientX, t.clientY); });
+joyZone.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === joyTouchId) resetJoy(); });
 joyZone.addEventListener('touchcancel', resetJoy);
 
-// === زرار الإطلاق: يضرب نار ويلف الكاميرا معاك في نفس الوقت ===
-const fireBtn = document.getElementById('fireBtn');
-let fireTouchId = null, lastFireX = 0, lastFireY = 0;
+const fireZone = document.getElementById('fireZone'), fireKnob = document.getElementById('fireKnob');
+let fireTouchId = null, fireMouseDown = false;
+function updateFireJoy(clientX, clientY) {
+  const rect = fireZone.getBoundingClientRect();
+  let dx = clientX - (rect.left + rect.width / 2), dy = clientY - (rect.top + rect.height / 2);
+  const dist = Math.hypot(dx, dy), max = 38;
+  if (dist > max) { dx = (dx / dist) * max; dy = (dy / dist) * max; }
+  fireKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  fireJoyVec = { x: dx / max, y: dy / max };
+}
+function resetFireJoy() { fireTouchId = null; fireMouseDown = false; firing = false; fireKnob.style.transform = 'translate(0,0)'; fireJoyVec = { x: 0, y: 0 }; }
+fireZone.addEventListener('touchstart', e => { if (editingHud) return; e.preventDefault(); const t = e.changedTouches[0]; fireTouchId = t.identifier; firing = true; updateFireJoy(t.clientX, t.clientY); });
+fireZone.addEventListener('touchmove', e => { if (editingHud) return; e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === fireTouchId) updateFireJoy(t.clientX, t.clientY); });
+fireZone.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === fireTouchId) resetFireJoy(); });
+fireZone.addEventListener('touchcancel', resetFireJoy);
+fireZone.addEventListener('mousedown', e => { if (editingHud) return; e.stopPropagation(); fireMouseDown = true; firing = true; updateFireJoy(e.clientX, e.clientY); });
+window.addEventListener('mousemove', e => { if (!fireMouseDown || !playing || editingHud) return; updateFireJoy(e.clientX, e.clientY); });
+window.addEventListener('mouseup', () => { if (fireMouseDown) resetFireJoy(); });
 
-fireBtn.addEventListener('touchstart', e => {
-  e.preventDefault();
-  const t = e.changedTouches[0];
-  fireTouchId = t.identifier;
-  lastFireX = t.clientX;
-  lastFireY = t.clientY;
-  firing = true;
-});
-fireBtn.addEventListener('touchmove', e => {
-  e.preventDefault();
-  for (const t of e.changedTouches) {
-    if (t.identifier === fireTouchId) {
-      const dx = t.clientX - lastFireX;
-      const dy = t.clientY - lastFireY;
-      yaw -= dx * 0.0065;
-      pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.005));
-      lastFireX = t.clientX;
-      lastFireY = t.clientY;
-    }
-  }
-});
-const stopFireTouch = e => {
-  for (const t of e.changedTouches) {
-    if (t.identifier === fireTouchId) {
-      fireTouchId = null;
-      firing = false;
-    }
-  }
-};
-fireBtn.addEventListener('touchend', stopFireTouch);
-fireBtn.addEventListener('touchcancel', stopFireTouch);
-
-let fireMouseDown = false;
-fireBtn.addEventListener('mousedown', e => {
-  e.stopPropagation();
-  fireMouseDown = true;
-  firing = true;
-  lastFireX = e.clientX;
-  lastFireY = e.clientY;
-});
-window.addEventListener('mousemove', e => {
-  if (!fireMouseDown || !playing) return;
-  const dx = e.clientX - lastFireX;
-  const dy = e.clientY - lastFireY;
-  yaw -= dx * 0.005;
-  pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.004));
-  lastFireX = e.clientX;
-  lastFireY = e.clientY;
-});
-window.addEventListener('mouseup', () => {
-  if (fireMouseDown) {
-    fireMouseDown = false;
-    firing = false;
-  }
-});
-
-document.getElementById('reloadBtn').addEventListener('touchstart', e => { e.preventDefault(); startReload(); });
-document.getElementById('reloadBtn').addEventListener('click', e => { e.stopPropagation(); startReload(); });
+document.getElementById('reloadBtn').addEventListener('touchstart', e => { if (editingHud) return; e.preventDefault(); startReload(); });
+document.getElementById('reloadBtn').addEventListener('click', e => { if (editingHud) return; e.stopPropagation(); startReload(); });
 
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (playing) {
+  if (playing && !editingHud) {
+    if (fireJoyVec.x !== 0 || fireJoyVec.y !== 0) {
+      yaw -= fireJoyVec.x * 2.6 * dt;
+      pitch = Math.max(-0.6, Math.min(0.6, pitch - fireJoyVec.y * 1.4 * dt));
+    }
     if (keys['ArrowLeft']) yaw += 2.2 * dt;
     if (keys['ArrowRight']) yaw -= 2.2 * dt;
     if (keys['ArrowUp']) pitch = Math.min(0.6, pitch + 1.5 * dt);
@@ -699,10 +951,16 @@ function animate() {
     camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
     if (firing) playerFire();
 
+    // تحريك اللاعبين الأونلاين بسلاسة
+    Object.values(remotePlayers).forEach(rp => {
+      rp.mesh.position.lerp(rp.targetPos, 0.3);
+      rp.mesh.rotation.y = rp.yaw + Math.PI;
+    });
+
     const nowMs = performance.now();
-    if (conn && conn.open && nowMs - lastSync > 50) {
+    if (isOnline && nowMs - lastSync > 50) {
       lastSync = nowMs;
-      conn.send({ type: 'move', p: [playerPos.x, playerPos.y, playerPos.z], y: yaw });
+      sendNet({ type: 'move', p: [playerPos.x, playerPos.y, playerPos.z], y: yaw });
     }
 
     for (let i = pickups.length - 1; i >= 0; i--) {
@@ -713,53 +971,75 @@ function animate() {
       }
     }
 
-    const cfg = DIFF_CONFIG[difficulty];
-    bots.forEach(bot => {
-      const toPlayer = new THREE.Vector3().subVectors(playerPos, bot.mesh.position); toPlayer.y = 0;
-      const dist = toPlayer.length(); bot.mesh.lookAt(playerPos.x, 0, playerPos.z);
-      if (dist > 9) {
-        const next = bot.mesh.position.clone().add(toPlayer.normalize().multiplyScalar(cfg.botSpeed * dt));
-        if (!isBlocked(next, 0.7)) bot.mesh.position.copy(next);
-        bot.mesh.userData.animPhase += dt * 9;
-        const s = Math.sin(bot.mesh.userData.animPhase) * 0.45;
-        bot.mesh.userData.leftLeg.rotation.x = s; bot.mesh.userData.rightLeg.rotation.x = -s;
-      }
-      bot.lastFire -= dt;
-      if (dist < 42 && bot.lastFire <= 0) {
-        bot.lastFire = cfg.fireCooldown;
-        const origin = bot.mesh.position.clone().add(new THREE.Vector3(0, 1.45, 0));
-        const aim = playerPos.clone().add(new THREE.Vector3(0, 1.4, 0)).sub(origin).normalize();
-        aim.x += (Math.random() - 0.5) * cfg.accuracy; aim.y += (Math.random() - 0.5) * cfg.accuracy;
-        shootBullet(origin, aim, false, 38, cfg.damage);
-      }
-    });
+    if (!isOnline) {
+      const cfg = DIFF_CONFIG[difficulty];
+      bots.forEach(bot => {
+        const toPlayer = new THREE.Vector3().subVectors(playerPos, bot.mesh.position); toPlayer.y = 0;
+        const dist = toPlayer.length(); bot.mesh.lookAt(playerPos.x, 0, playerPos.z);
+        if (dist > 9) {
+          const next = bot.mesh.position.clone().add(toPlayer.normalize().multiplyScalar(cfg.botSpeed * dt));
+          if (!isBlocked(next, 0.7)) bot.mesh.position.copy(next);
+          bot.mesh.userData.animPhase += dt * 9;
+          const s = Math.sin(bot.mesh.userData.animPhase) * 0.45;
+          bot.mesh.userData.leftLeg.rotation.x = s; bot.mesh.userData.rightLeg.rotation.x = -s;
+        }
+        bot.lastFire -= dt;
+        if (dist < 42 && bot.lastFire <= 0) {
+          bot.lastFire = cfg.fireCooldown;
+          const origin = bot.mesh.position.clone().add(new THREE.Vector3(0, 1.45, 0));
+          const aim = playerPos.clone().add(new THREE.Vector3(0, 1.4, 0)).sub(origin).normalize();
+          aim.x += (Math.random() - 0.5) * cfg.accuracy; aim.y += (Math.random() - 0.5) * cfg.accuracy;
+          shootBullet(origin, aim, false, 38, cfg.damage, 'bot', 'bot');
+        }
+      });
+    }
 
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i]; b.mesh.position.addScaledVector(b.dir, b.speed * dt); b.life -= dt;
       let remove = b.life <= 0 || isBlocked(b.mesh.position, 0.1);
       if (!remove && b.fromPlayer) {
-        for (let j = bots.length - 1; j >= 0; j--) {
-          const bot = bots[j];
-          if (b.mesh.position.distanceTo(bot.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0))) < 0.85) {
-            bot.hp -= b.damage; remove = true; playSimpleTone(880, 420, 0.08);
-            if (bot.hp <= 0) {
-              spawnPickup(bot.mesh.position.clone()); scene.remove(bot.mesh); bots.splice(j, 1);
-              kills++; spawnBot(); updateHUD(); if (kills >= TARGET_KILLS) endMatch(true);
+        if (!isOnline) {
+          for (let j = bots.length - 1; j >= 0; j--) {
+            const bot = bots[j];
+            if (b.mesh.position.distanceTo(bot.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0))) < 0.85) {
+              bot.hp -= b.damage; remove = true; playSimpleTone(880, 420, 0.08);
+              if (bot.hp <= 0) {
+                spawnPickup(bot.mesh.position.clone()); scene.remove(bot.mesh); bots.splice(j, 1);
+                kills++; spawnBot(); updateHUD(); if (kills >= SOLO_TARGET_KILLS) endMatch(true);
+              }
+              break;
             }
-            break;
+          }
+        } else {
+          // في الأونلاين: منع النيران الصديقة (الطلقة لا تصيب أعضاء نفس الفريق)
+          for (const rp of Object.values(remotePlayers)) {
+            if (rp.team === myTeam) continue;
+            if (b.mesh.position.distanceTo(rp.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0))) < 0.9) {
+              remove = true; playSimpleTone(880, 420, 0.08);
+              break;
+            }
           }
         }
-        if (!remove && remoteMesh && b.mesh.position.distanceTo(remoteMesh.position.clone().add(new THREE.Vector3(0, 1.1, 0))) < 0.9) {
-          remove = true; playSimpleTone(880, 420, 0.08);
-        }
       } else if (!remove && !b.fromPlayer) {
-        if (b.mesh.position.distanceTo(playerPos.clone().add(new THREE.Vector3(0, 1.2, 0))) < 0.8) {
+        // منع النيران الصديقة: لا تتضرر من طلقات نفس فريقك
+        const friendlyFire = isOnline && b.team === myTeam;
+        if (!friendlyFire && b.mesh.position.distanceTo(playerPos.clone().add(new THREE.Vector3(0, 1.2, 0))) < 0.8) {
           hp -= b.damage; remove = true; updateHUD();
           if (hp <= 0) {
-            deaths++; hp = 100; playerPos.set((Math.random() - 0.5) * 40, 0, (Math.random() - 0.5) * 40);
-            if (conn && conn.open) conn.send({ type: 'killed' });
-            showToast('تمت تصفيتك! عدت للمعركة'); updateHUD();
-            if (deaths >= TARGET_KILLS) endMatch(false);
+            deaths++; hp = 100;
+            if (isOnline) {
+              const killerTeam = myTeam === 'blue' ? 'red' : 'blue';
+              teamScores[killerTeam]++;
+              sendNet({ type: 'kill', killerTeam, scores: teamScores });
+              playerPos.copy(getTeamSpawn(myTeam));
+              showToast('تمت تصفيتك! عدت لمنطقة فريقك');
+              updateHUD();
+              if (teamScores.blue >= TEAM_TARGET_KILLS || teamScores.red >= TEAM_TARGET_KILLS) endTeamMatch();
+            } else {
+              playerPos.set((Math.random() - 0.5) * 40, 0, (Math.random() - 0.5) * 40);
+              showToast('تمت تصفيتك! عدت للمعركة'); updateHUD();
+              if (deaths >= SOLO_TARGET_KILLS) endMatch(false);
+            }
           }
         }
       }
