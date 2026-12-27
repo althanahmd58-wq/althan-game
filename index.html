@@ -68,7 +68,7 @@
   .w-btn.active { border-color: #f5a623; background: rgba(245, 166, 35, 0.25); color: #ffd166; }
 
   #minimapWrap {
-    position: absolute; bottom: 16px; right: 16px; width: 132px; height: 132px;
+    position: absolute; bottom: 16px; right: 16px; width: 120px; height: 120px;
     border-radius: 50%; border: 3px solid rgba(245, 166, 35, 0.85);
     overflow: hidden; background: rgba(18, 24, 22, 0.82);
   }
@@ -82,30 +82,38 @@
   #crosshair::before { top: 10px; left: 0; width: 22px; height: 2px; }
   #crosshair::after { left: 10px; top: 0; width: 2px; height: 22px; }
 
+  /* عصاية الحركة ظاهرة دائماً */
   #joystickZone {
-    position: absolute; bottom: 24px; left: 22px; width: 112px; height: 112px;
-    border-radius: 50%; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.25);
-    pointer-events: auto; display: none;
+    position: absolute; bottom: 26px; left: 22px; width: 112px; height: 112px;
+    border-radius: 50%; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.35);
+    pointer-events: auto; display: flex; touch-action: none;
   }
   #joystickKnob {
     position: absolute; top: 31px; left: 31px; width: 50px; height: 50px;
-    border-radius: 50%; background: rgba(245, 166, 35, 0.85);
+    border-radius: 50%; background: rgba(245, 166, 35, 0.88);
+    pointer-events: none;
   }
+
+  /* منطقة اللف (النص اليمين من الشاشة) */
+  #lookZone {
+    position: fixed; top: 60px; right: 0; width: 55vw; height: calc(100vh - 200px);
+    pointer-events: auto; z-index: 9; touch-action: none;
+  }
+
   #mobileBtns {
-    position: absolute; bottom: 160px; right: 16px; display: none; gap: 10px; pointer-events: auto;
+    position: absolute; bottom: 150px; right: 16px; display: flex; gap: 10px; pointer-events: auto; z-index: 12;
   }
   .m-btn {
-    width: 60px; height: 60px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4);
-    background: rgba(231, 76, 60, 0.82); color: #fff; font-weight: bold; font-size: 0.78rem;
+    width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45);
+    background: rgba(231, 76, 60, 0.86); color: #fff; font-weight: bold; font-size: 0.8rem;
   }
-  .m-btn.reload { background: rgba(52, 152, 219, 0.82); width: 48px; height: 48px; align-self: center; }
+  .m-btn.reload { background: rgba(52, 152, 219, 0.86); width: 50px; height: 50px; align-self: center; }
 
   #msgToast {
     position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
     background: rgba(245, 166, 35, 0.92); color: #111; padding: 5px 15px;
     border-radius: 20px; font-weight: bold; font-size: 0.88rem; opacity: 0; transition: opacity 0.25s;
   }
-  @media (pointer: coarse) { #joystickZone, #mobileBtns { display: flex; } }
 </style>
 </head>
 <body>
@@ -115,7 +123,7 @@
 <!-- شاشة البداية -->
 <div id="startScreen" class="overlay">
   <h1>ساحة الحرب 3D</h1>
-  <p>اجمع <strong>10 قتلات</strong> للفوز! (<strong>WASD</strong> حركة • <strong>الماوس</strong> تصويب وإطلاق • <strong>1/2/3</strong> أسلحة • <strong>R</strong> تعبئة)</p>
+  <p>اجمع <strong>10 قتلات</strong> للفوز! (<strong>WASD</strong> حركة • <strong>الأسهم أو سحب يمين الشاشة</strong> للف • <strong>1/2/3</strong> أسلحة • <strong>R</strong> تعبئة)</p>
 
   <div class="panel">
     <h3>إعدادات البوتات (للتدريب أو اللعب الفردي)</h3>
@@ -154,6 +162,7 @@
 
 <!-- واجهة اللعب -->
 <div id="hud" class="hidden">
+  <div id="lookZone"></div>
   <div class="top-bar">
     <div class="stat-box">
       الصحة: <span id="hpText">100</span>%
@@ -170,7 +179,7 @@
     <button class="w-btn" data-w="shotgun">2: شوتجن</button>
     <button class="w-btn" data-w="sniper">3: سنايبر</button>
   </div>
-  <div id="minimapWrap"><canvas id="minimap" width="132" height="132"></canvas></div>
+  <div id="minimapWrap"><canvas id="minimap" width="120" height="120"></canvas></div>
   <div id="joystickZone"><div id="joystickKnob"></div></div>
   <div id="mobileBtns">
     <button class="m-btn reload" id="reloadBtn">تعبئة</button>
@@ -208,7 +217,6 @@ const WEAPONS = {
 };
 let currentWeaponKey = 'm4';
 
-// الصوتيات (Web Audio API)
 let audioCtx = null;
 function initAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -242,7 +250,6 @@ function playSimpleTone(freq, endFreq, dur = 0.12) {
   osc.start(); osc.stop(audioCtx.currentTime + dur + 0.02);
 }
 
-// إعداد Three.js
 const canvas = document.getElementById('gameCanvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -317,7 +324,6 @@ function createSoldierMesh(suitColor = 0x3b444b) {
   return g;
 }
 
-// متغيرات اللعب والأونلاين
 let playing = false, isOnline = false;
 let hp = 100, reloading = false, kills = 0, deaths = 0;
 let yaw = 0, pitch = 0;
@@ -355,7 +361,7 @@ function switchWeapon(key) {
 
 const miniCtx = document.getElementById('minimap').getContext('2d');
 function drawMinimap() {
-  const size = 132, half = size / 2, scale = 1.02;
+  const size = 120, half = size / 2, scale = 0.92;
   miniCtx.clearRect(0, 0, size, size);
   miniCtx.fillStyle = 'rgba(20, 28, 25, 0.9)'; miniCtx.fillRect(0, 0, size, size);
   miniCtx.save(); miniCtx.translate(half, half);
@@ -493,9 +499,7 @@ document.getElementById('hostBtn').addEventListener('click', () => {
     document.getElementById('roomStatus').textContent = `كود غرفتك: ${code} (ابعته لصاحبك واستناه يدخل)`;
   });
   peer.on('connection', c => setupConnection(c, code));
-  peer.on('error', err => {
-    document.getElementById('roomStatus').textContent = `خطأ في الاتصال: ${err.type}`;
-  });
+  peer.on('error', err => { document.getElementById('roomStatus').textContent = `خطأ في الاتصال: ${err.type}`; });
 });
 
 document.getElementById('joinBtn').addEventListener('click', () => {
@@ -504,13 +508,8 @@ document.getElementById('joinBtn').addEventListener('click', () => {
   document.getElementById('roomStatus').textContent = `جاري الاتصال بـ ${code}...`;
   if (peer) peer.destroy();
   peer = new Peer();
-  peer.on('open', () => {
-    const c = peer.connect(code);
-    setupConnection(c, code);
-  });
-  peer.on('error', err => {
-    document.getElementById('roomStatus').textContent = `تعذر الانضمام: ${err.type}`;
-  });
+  peer.on('open', () => { setupConnection(peer.connect(code), code); });
+  peer.on('error', err => { document.getElementById('roomStatus').textContent = `تعذر الانضمام: ${err.type}`; });
 });
 
 document.querySelectorAll('.btn.diff[data-diff]').forEach(btn => btn.addEventListener('click', () => {
@@ -518,7 +517,7 @@ document.querySelectorAll('.btn.diff[data-diff]').forEach(btn => btn.addEventLis
   btn.classList.add('active'); difficulty = btn.dataset.diff;
 }));
 document.querySelectorAll('.w-btn').forEach(btn => btn.addEventListener('click', () => switchWeapon(btn.dataset.w)));
-document.getElementById('playSoloBtn').addEventListener('click', () => { startGame(false); canvas.requestPointerLock?.(); });
+document.getElementById('playSoloBtn').addEventListener('click', () => { startGame(false); });
 document.getElementById('restartBtn').addEventListener('click', () => {
   document.getElementById('endScreen').classList.add('hidden');
   document.getElementById('startScreen').classList.remove('hidden');
@@ -532,36 +531,103 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Digit3') switchWeapon('sniper');
 });
 window.addEventListener('keyup', e => keys[e.code] = false);
-canvas.addEventListener('mousedown', () => {
+
+// === التحكم في اللف على الكمبيوتر (الماوس + السحب) ===
+let lastMouseX = null, lastMouseY = null;
+window.addEventListener('mousedown', e => {
   if (!playing) return;
-  if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+  if (e.target.closest('button') || e.target.closest('#joystickZone')) return;
   firing = true;
+  lastMouseX = e.clientX; lastMouseY = e.clientY;
 });
-window.addEventListener('mouseup', () => firing = false);
+window.addEventListener('mouseup', () => { firing = false; lastMouseX = null; lastMouseY = null; });
 window.addEventListener('mousemove', e => {
-  if (!playing || document.pointerLockElement !== canvas) return;
-  yaw -= e.movementX * 0.0023;
-  pitch = Math.max(-0.6, Math.min(0.6, pitch - e.movementY * 0.002));
+  if (!playing) return;
+  if (document.pointerLockElement === canvas) {
+    yaw -= e.movementX * 0.0028;
+    pitch = Math.max(-0.6, Math.min(0.6, pitch - e.movementY * 0.0022));
+  } else if (lastMouseX !== null) {
+    const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+    yaw -= dx * 0.005;
+    pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.004));
+    lastMouseX = e.clientX; lastMouseY = e.clientY;
+  }
 });
 
+// === التحكم في اللف باللمس (سحب يمين الشاشة على الموبايل) ===
+const lookZone = document.getElementById('lookZone');
+let lookTouchId = null, lastLookX = 0, lastLookY = 0;
+lookZone.addEventListener('touchstart', e => {
+  if (lookTouchId !== null) return;
+  const t = e.changedTouches[0];
+  lookTouchId = t.identifier;
+  lastLookX = t.clientX; lastLookY = t.clientY;
+});
+lookZone.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === lookTouchId) {
+      const dx = t.clientX - lastLookX, dy = t.clientY - lastLookY;
+      yaw -= dx * 0.0065;
+      pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.005));
+      lastLookX = t.clientX; lastLookY = t.clientY;
+    }
+  }
+});
+lookZone.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) if (t.identifier === lookTouchId) lookTouchId = null;
+});
+lookZone.addEventListener('touchcancel', () => lookTouchId = null);
+
+// === عصاية الحركة (تعمل باللمس أو الماوس) ===
 const joyZone = document.getElementById('joystickZone'), joyKnob = document.getElementById('joystickKnob');
-joyZone.addEventListener('touchmove', e => {
-  e.preventDefault(); const rect = joyZone.getBoundingClientRect(), t = e.touches[0];
-  let dx = t.clientX - (rect.left + rect.width / 2), dy = t.clientY - (rect.top + rect.height / 2);
+let joyTouchId = null;
+function updateJoy(clientX, clientY) {
+  const rect = joyZone.getBoundingClientRect();
+  let dx = clientX - (rect.left + rect.width / 2), dy = clientY - (rect.top + rect.height / 2);
   const dist = Math.hypot(dx, dy), max = 38;
   if (dist > max) { dx = (dx / dist) * max; dy = (dy / dist) * max; }
-  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`; joyVec = { x: dx / max, y: dy / max };
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyVec = { x: dx / max, y: dy / max };
+}
+function resetJoy() {
+  joyTouchId = null;
+  joyKnob.style.transform = 'translate(0,0)';
+  joyVec = { x: 0, y: 0 };
+}
+joyZone.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  joyTouchId = t.identifier;
+  updateJoy(t.clientX, t.clientY);
 });
-joyZone.addEventListener('touchend', () => { joyKnob.style.transform = 'translate(0,0)'; joyVec = { x: 0, y: 0 }; });
+joyZone.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) if (t.identifier === joyTouchId) updateJoy(t.clientX, t.clientY);
+});
+joyZone.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) if (t.identifier === joyTouchId) resetJoy();
+});
+joyZone.addEventListener('touchcancel', resetJoy);
+
 document.getElementById('fireBtn').addEventListener('touchstart', e => { e.preventDefault(); firing = true; });
 document.getElementById('fireBtn').addEventListener('touchend', () => firing = false);
+document.getElementById('fireBtn').addEventListener('mousedown', e => { e.stopPropagation(); firing = true; });
+document.getElementById('fireBtn').addEventListener('mouseup', () => firing = false);
 document.getElementById('reloadBtn').addEventListener('touchstart', e => { e.preventDefault(); startReload(); });
+document.getElementById('reloadBtn').addEventListener('click', e => { e.stopPropagation(); startReload(); });
 
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   if (playing) {
+    // اللف بالأسهم يمين وشمال
+    if (keys['ArrowLeft']) yaw += 2.2 * dt;
+    if (keys['ArrowRight']) yaw -= 2.2 * dt;
+    if (keys['ArrowUp']) pitch = Math.min(0.6, pitch + 1.5 * dt);
+    if (keys['ArrowDown']) pitch = Math.max(-0.6, pitch - 1.5 * dt);
+
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const move = new THREE.Vector3();
