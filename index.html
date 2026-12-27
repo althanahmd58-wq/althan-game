@@ -24,14 +24,15 @@
   }
   .panel h3 { color: #ffd166; font-size: 1rem; margin-bottom: 10px; }
 
-  .diff-group, .team-group { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .diff-group, .team-group, .device-group { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 6px; }
   .btn {
     padding: 10px 20px; font-size: 0.98rem; font-weight: bold; border: none; border-radius: 8px;
     cursor: pointer; background: #f5a623; color: #111; transition: 0.15s;
   }
   .btn:hover { transform: scale(1.03); background: #ffb84d; }
-  .btn.diff { background: #2c3539; color: #fff; border: 2px solid #4f5b62; padding: 7px 12px; font-size: 0.88rem; }
-  .btn.diff.active { background: #e67e22; border-color: #f5a623; color: #fff; }
+  .btn.diff, .btn.device { background: #2c3539; color: #fff; border: 2px solid #4f5b62; padding: 7px 12px; font-size: 0.88rem; }
+  .btn.diff.active, .btn.device.active { background: #e67e22; border-color: #f5a623; color: #fff; }
+  .btn.device { flex: 1; padding: 10px 12px; font-size: 0.94rem; }
   .btn.team { flex: 1; padding: 8px 12px; font-size: 0.92rem; color: #fff; border: 2px solid transparent; opacity: 0.72; }
   .btn.team.blue { background: #1f5f8b; }
   .btn.team.red { background: #922b21; }
@@ -80,7 +81,7 @@
     color: #fff; padding: 5px 9px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; cursor: pointer;
   }
 
-  /* إخفاء أزرار اللمس على اللابتوب تلقائياً (تظهر على الموبايل أو في وضع التعديل) */
+  /* إخفاء أزرار اللمس على وضع اللابتوب */
   body.desktop-mode .touch-only { display: none !important; }
   body.editing-hud .touch-only { display: flex !important; }
 
@@ -135,7 +136,7 @@
     pointer-events: none;
   }
 
-  /* زرار إطلاق النار الهادئ (يضرب وأنت بتجري + يلف بنعومة لو سحبت عليه) */
+  /* زرار إطلاق النار الهادئ */
   #fireBtn {
     position: fixed; bottom: 146px; right: 20px; width: 78px; height: 78px;
     border-radius: 50%; background: rgba(231, 76, 60, 0.88);
@@ -177,8 +178,16 @@
 <!-- شاشة البداية -->
 <div id="startScreen" class="overlay">
   <h1>ساحة الحرب 3D</h1>
-  <p><strong>اللابتوب:</strong> WASD حركة • الماوس تصويب • كليك شمال إطلاق • 1/2/3 أسلحة • R تعبئة • Esc خروج<br>
-  <strong>التليفون:</strong> عصاية الحركة شمال • زرار إطلاق يمين (دوس واضرب وأنت بتجري، أو اسحب عليه بنعومة)</p>
+
+  <!-- سؤال اختيار الجهاز -->
+  <div class="panel">
+    <h3>أنت بتلعب منين؟</h3>
+    <div class="device-group">
+      <button id="deviceDesktopBtn" class="btn device" type="button">💻 لابتوب (ماوس وكيبورد)</button>
+      <button id="deviceMobileBtn" class="btn device" type="button">📱 تليفون (لمس)</button>
+    </div>
+    <p id="deviceHint" style="margin:6px 0 0; font-size:0.84rem; color:#bbb;"></p>
+  </div>
 
   <div class="panel">
     <h3>اللعب أونلاين — فريقين (بدون بوتات)</h3>
@@ -268,8 +277,26 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <script>
-const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-if (!isTouchDevice) document.body.classList.add('desktop-mode');
+// === اختيار الجهاز (لابتوب أو تليفون) وحفظه ===
+const DEVICE_KEY = 'war3d_device_mode';
+const savedDevice = localStorage.getItem(DEVICE_KEY);
+const autoTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+let isTouchDevice = savedDevice ? (savedDevice === 'mobile') : autoTouch;
+
+function applyDeviceMode(mode) {
+  isTouchDevice = (mode === 'mobile');
+  localStorage.setItem(DEVICE_KEY, mode);
+  document.body.classList.toggle('desktop-mode', !isTouchDevice);
+  document.getElementById('deviceDesktopBtn').classList.toggle('active', !isTouchDevice);
+  document.getElementById('deviceMobileBtn').classList.toggle('active', isTouchDevice);
+  document.getElementById('deviceHint').textContent = isTouchDevice
+    ? 'عصاية الحركة شمال • زرار إطلاق يمين (دوس واضرب وأنت بتجري، أو اسحب عليه بنعومة)'
+    : 'WASD حركة • الماوس تصويب • كليك شمال إطلاق • 1/2/3 أسلحة • R تعبئة • Esc خروج';
+}
+
+document.getElementById('deviceDesktopBtn').addEventListener('click', () => applyDeviceMode('desktop'));
+document.getElementById('deviceMobileBtn').addEventListener('click', () => applyDeviceMode('mobile'));
+applyDeviceMode(isTouchDevice ? 'mobile' : 'desktop');
 
 const SOLO_TARGET_KILLS = 10;
 const TEAM_TARGET_KILLS = 20;
@@ -898,7 +925,7 @@ joyZone.addEventListener('touchmove', e => { if (editingHud) return; e.preventDe
 joyZone.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === joyTouchId) resetJoy(); });
 joyZone.addEventListener('touchcancel', resetJoy);
 
-// === زرار إطلاق النار الهادئ (يضرب وأنت بتجري + يلف بنعومة لو سحبت صباعك عليه) ===
+// === زرار إطلاق النار الهادئ ===
 const fireBtn = document.getElementById('fireBtn');
 let fireTouchId = null, lastFireX = 0, lastFireY = 0;
 
