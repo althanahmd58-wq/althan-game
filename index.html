@@ -65,7 +65,7 @@
   .hp-fill { height: 100%; background: linear-gradient(90deg, #e74c3c, #2ecc71); width: 100%; transition: width 0.15s; }
 
   #weaponBar {
-    position: absolute; top: 112px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 112px; left: 50%; transform: translateX(-50%);
     display: flex; gap: 6px; pointer-events: auto; z-index: 12; align-items: center;
   }
   .w-btn {
@@ -211,7 +211,7 @@
     <button id="playSoloBtn" class="btn" style="width:100%;">ابدأ ضد البوتات</button>
   </div>
 
-  <button id="openLayoutBtn" class="btn layout">⚙ تخصيص أماكن الأزرار والخريطة</button>
+  <button id="openLayoutBtn" class="btn layout">⚙ تخصيص أماكن الأزرار والأسلحة والخريطة</button>
 </div>
 
 <!-- شاشة النهاية -->
@@ -223,7 +223,7 @@
 
 <!-- شريط حفظ أماكن الأزرار -->
 <div id="layoutToolbar" class="hidden">
-  <span>اسحب الخريطة أو الأزرار لأي مكان يعجبك</span>
+  <span>اسحب الخريطة أو شريط الأسلحة أو الأزرار لأي مكان يعجبك</span>
   <div class="toolbar-btns">
     <button id="saveLayoutBtn" type="button">حفظ الأماكن</button>
     <button id="resetLayoutBtn" type="button">افتراضي</button>
@@ -251,7 +251,7 @@
     <div class="stat-box" id="roomHud" style="display:none; color:#3498db;"></div>
     <div class="stat-box"><span id="weaponName">M416</span> — <span id="ammoText">30</span> / <span id="maxAmmoText">30</span></div>
   </div>
-  <div id="weaponBar">
+  <div id="weaponBar" class="customizable">
     <button class="w-btn active" data-w="m4">1: M416</button>
     <button class="w-btn" data-w="shotgun">2: شوتجن</button>
     <button class="w-btn" data-w="sniper">3: سنايبر</button>
@@ -268,7 +268,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <script>
-// اكتشاف الجهاز: لابتوب ولا موبايل
 const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 if (!isTouchDevice) document.body.classList.add('desktop-mode');
 
@@ -455,9 +454,9 @@ function switchWeapon(key) {
   showToast(`السلاح: ${WEAPONS[key].name}`); updateHUD();
 }
 
-// === نظام تخصيص وحفظ أماكن الخريطة والأزرار ===
-const LAYOUT_KEY = 'war3d_hud_layout_v2';
-const CUSTOM_IDS = ['minimapWrap', 'joystickZone', 'fireBtn', 'reloadBtn'];
+// === نظام تخصيص وحفظ أماكن الخريطة والأزرار وشريط الأسلحة ===
+const LAYOUT_KEY = 'war3d_hud_layout_v3';
+const CUSTOM_IDS = ['minimapWrap', 'joystickZone', 'fireBtn', 'reloadBtn', 'weaponBar'];
 let tempBackupLayout = {};
 
 function applySavedLayout() {
@@ -467,15 +466,24 @@ function applySavedLayout() {
   CUSTOM_IDS.forEach(id => {
     const el = document.getElementById(id);
     if (el && saved[id]) {
-      el.style.left = saved[id].left; el.style.top = saved[id].top;
-      el.style.right = 'auto'; el.style.bottom = 'auto';
+      el.style.left = saved[id].left;
+      el.style.top = saved[id].top;
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      el.style.transform = 'none';
     }
   });
 }
 function resetLayoutStyles() {
   CUSTOM_IDS.forEach(id => {
     const el = document.getElementById(id);
-    if (el) { el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.bottom = ''; }
+    if (el) {
+      el.style.left = '';
+      el.style.top = '';
+      el.style.right = '';
+      el.style.bottom = '';
+      el.style.transform = '';
+    }
   });
 }
 function snapshotLayout() {
@@ -505,8 +513,11 @@ function exitLayoutMode(restore = false) {
     CUSTOM_IDS.forEach(id => {
       const el = document.getElementById(id);
       if (el && tempBackupLayout[id]) {
-        el.style.left = tempBackupLayout[id].left; el.style.top = tempBackupLayout[id].top;
-        el.style.right = 'auto'; el.style.bottom = 'auto';
+        el.style.left = tempBackupLayout[id].left;
+        el.style.top = tempBackupLayout[id].top;
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+        el.style.transform = 'none';
       }
     });
   }
@@ -521,7 +532,7 @@ document.getElementById('editHudBtn').addEventListener('click', () => enterLayou
 document.getElementById('saveLayoutBtn').addEventListener('click', () => {
   localStorage.setItem(LAYOUT_KEY, JSON.stringify(snapshotLayout()));
   exitLayoutMode(false);
-  showToast('تم حفظ أماكن الأزرار والخريطة!');
+  showToast('تم حفظ أماكن الأزرار والأسلحة والخريطة!');
 });
 document.getElementById('resetLayoutBtn').addEventListener('click', () => {
   localStorage.removeItem(LAYOUT_KEY); resetLayoutStyles();
@@ -537,8 +548,11 @@ CUSTOM_IDS.forEach(id => {
     dragId = pointerId;
     const r = el.getBoundingClientRect();
     origLeft = r.left; origTop = r.top; startX = cx; startY = cy;
-    el.style.right = 'auto'; el.style.bottom = 'auto';
-    el.style.left = origLeft + 'px'; el.style.top = origTop + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    el.style.transform = 'none';
+    el.style.left = origLeft + 'px';
+    el.style.top = origTop + 'px';
   }
   function moveDrag(cx, cy) {
     if (!editingHud || dragId === null) return;
@@ -807,7 +821,10 @@ document.querySelectorAll('.btn.diff[data-diff]').forEach(btn => btn.addEventLis
   document.querySelectorAll('.btn.diff[data-diff]').forEach(b => b.classList.remove('active'));
   btn.classList.add('active'); difficulty = btn.dataset.diff;
 }));
-document.querySelectorAll('.w-btn').forEach(btn => btn.addEventListener('click', () => switchWeapon(btn.dataset.w)));
+document.querySelectorAll('.w-btn').forEach(btn => btn.addEventListener('click', () => {
+  if (editingHud) return;
+  switchWeapon(btn.dataset.w);
+}));
 document.getElementById('playSoloBtn').addEventListener('click', () => { isHost = false; startGame(false); });
 document.getElementById('restartBtn').addEventListener('click', () => {
   document.getElementById('endScreen').classList.add('hidden');
@@ -900,7 +917,6 @@ fireBtn.addEventListener('touchmove', e => {
   for (const t of e.changedTouches) {
     if (t.identifier === fireTouchId) {
       const dx = t.clientX - lastFireX, dy = t.clientY - lastFireY;
-      // حساسية ناعمة جداً للتصويب الدقيق على العدو
       yaw -= dx * 0.0032;
       pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.0026));
       lastFireX = t.clientX; lastFireY = t.clientY;
