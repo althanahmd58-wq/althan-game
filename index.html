@@ -106,6 +106,7 @@
   .m-btn {
     width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45);
     background: rgba(231, 76, 60, 0.86); color: #fff; font-weight: bold; font-size: 0.8rem;
+    touch-action: none;
   }
   .m-btn.reload { background: rgba(52, 152, 219, 0.86); width: 50px; height: 50px; align-self: center; }
 
@@ -123,7 +124,7 @@
 <!-- شاشة البداية -->
 <div id="startScreen" class="overlay">
   <h1>ساحة الحرب 3D</h1>
-  <p>اجمع <strong>10 قتلات</strong> للفوز! (<strong>WASD</strong> حركة • <strong>الأسهم أو سحب يمين الشاشة</strong> للف • <strong>1/2/3</strong> أسلحة • <strong>R</strong> تعبئة)</p>
+  <p>اجمع <strong>10 قتلات</strong> للفوز! (<strong>WASD</strong> حركة • <strong>الأسهم أو سحب يمين الشاشة أو زر الإطلاق</strong> للف • <strong>1/2/3</strong> أسلحة • <strong>R</strong> تعبئة)</p>
 
   <div class="panel">
     <h3>إعدادات البوتات (للتدريب أو اللعب الفردي)</h3>
@@ -610,10 +611,66 @@ joyZone.addEventListener('touchend', e => {
 });
 joyZone.addEventListener('touchcancel', resetJoy);
 
-document.getElementById('fireBtn').addEventListener('touchstart', e => { e.preventDefault(); firing = true; });
-document.getElementById('fireBtn').addEventListener('touchend', () => firing = false);
-document.getElementById('fireBtn').addEventListener('mousedown', e => { e.stopPropagation(); firing = true; });
-document.getElementById('fireBtn').addEventListener('mouseup', () => firing = false);
+// === زرار الإطلاق: يضرب نار ويلف الكاميرا معاك في نفس الوقت ===
+const fireBtn = document.getElementById('fireBtn');
+let fireTouchId = null, lastFireX = 0, lastFireY = 0;
+
+fireBtn.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  fireTouchId = t.identifier;
+  lastFireX = t.clientX;
+  lastFireY = t.clientY;
+  firing = true;
+});
+fireBtn.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === fireTouchId) {
+      const dx = t.clientX - lastFireX;
+      const dy = t.clientY - lastFireY;
+      yaw -= dx * 0.0065;
+      pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.005));
+      lastFireX = t.clientX;
+      lastFireY = t.clientY;
+    }
+  }
+});
+const stopFireTouch = e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === fireTouchId) {
+      fireTouchId = null;
+      firing = false;
+    }
+  }
+};
+fireBtn.addEventListener('touchend', stopFireTouch);
+fireBtn.addEventListener('touchcancel', stopFireTouch);
+
+let fireMouseDown = false;
+fireBtn.addEventListener('mousedown', e => {
+  e.stopPropagation();
+  fireMouseDown = true;
+  firing = true;
+  lastFireX = e.clientX;
+  lastFireY = e.clientY;
+});
+window.addEventListener('mousemove', e => {
+  if (!fireMouseDown || !playing) return;
+  const dx = e.clientX - lastFireX;
+  const dy = e.clientY - lastFireY;
+  yaw -= dx * 0.005;
+  pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.004));
+  lastFireX = e.clientX;
+  lastFireY = e.clientY;
+});
+window.addEventListener('mouseup', () => {
+  if (fireMouseDown) {
+    fireMouseDown = false;
+    firing = false;
+  }
+});
+
 document.getElementById('reloadBtn').addEventListener('touchstart', e => { e.preventDefault(); startReload(); });
 document.getElementById('reloadBtn').addEventListener('click', e => { e.stopPropagation(); startReload(); });
 
@@ -622,7 +679,6 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   if (playing) {
-    // اللف بالأسهم يمين وشمال
     if (keys['ArrowLeft']) yaw += 2.2 * dt;
     if (keys['ArrowRight']) yaw -= 2.2 * dt;
     if (keys['ArrowUp']) pitch = Math.min(0.6, pitch + 1.5 * dt);
