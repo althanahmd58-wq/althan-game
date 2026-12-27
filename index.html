@@ -80,6 +80,10 @@
     color: #fff; padding: 5px 9px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; cursor: pointer;
   }
 
+  /* إخفاء أزرار اللمس على اللابتوب تلقائياً (تظهر على الموبايل أو في وضع التعديل) */
+  body.desktop-mode .touch-only { display: none !important; }
+  body.editing-hud .touch-only { display: flex !important; }
+
   /* العناصر القابلة للنقل */
   .customizable { touch-action: none; }
   body.editing-hud .customizable {
@@ -131,31 +135,30 @@
     pointer-events: none;
   }
 
-  /* عصاية إطلاق النار والدوران */
-  #fireZone {
-    position: fixed; bottom: 138px; right: 16px; width: 112px; height: 112px;
-    border-radius: 50%; background: rgba(231, 76, 60, 0.16); border: 2px solid rgba(231, 76, 60, 0.65);
-    pointer-events: auto; display: flex; align-items: center; justify-content: center;
-    touch-action: none; z-index: 12;
-  }
-  #fireKnob {
-    position: absolute; top: 28px; left: 28px; width: 56px; height: 56px;
-    border-radius: 50%; background: rgba(231, 76, 60, 0.92); color: #fff;
+  /* زرار إطلاق النار الهادئ (يضرب وأنت بتجري + يلف بنعومة لو سحبت عليه) */
+  #fireBtn {
+    position: fixed; bottom: 146px; right: 20px; width: 78px; height: 78px;
+    border-radius: 50%; background: rgba(231, 76, 60, 0.88);
+    border: 3px solid rgba(255,255,255,0.55); color: #fff;
+    font-weight: bold; font-size: 0.95rem;
     display: flex; align-items: center; justify-content: center;
-    font-weight: bold; font-size: 0.8rem; pointer-events: none;
-    border: 2px solid rgba(255,255,255,0.5);
+    pointer-events: auto; touch-action: none; z-index: 12;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
   }
+  #fireBtn.pressing { background: rgba(192, 57, 43, 0.98); transform: scale(0.95); }
 
   #reloadBtn {
-    position: fixed; bottom: 150px; right: 140px;
-    width: 50px; height: 50px; border-radius: 50%;
+    position: fixed; bottom: 160px; right: 112px;
+    width: 52px; height: 52px; border-radius: 50%;
     border: 2px solid rgba(255,255,255,0.45);
     background: rgba(52, 152, 219, 0.88); color: #fff;
-    font-weight: bold; font-size: 0.72rem; pointer-events: auto; z-index: 12;
+    font-weight: bold; font-size: 0.72rem;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: auto; z-index: 12;
   }
 
   #lookZone {
-    position: fixed; top: 150px; right: 0; width: 55vw; height: calc(100vh - 300px);
+    position: fixed; top: 150px; right: 0; width: 55vw; height: calc(100vh - 280px);
     pointer-events: auto; z-index: 8; touch-action: none;
   }
 
@@ -174,7 +177,8 @@
 <!-- شاشة البداية -->
 <div id="startScreen" class="overlay">
   <h1>ساحة الحرب 3D</h1>
-  <p>فريق أزرق ضد فريق أحمر (أونلاين بدون بوتات) • أو العب لوحدك ضد البوتات للتدريب</p>
+  <p><strong>اللابتوب:</strong> WASD حركة • الماوس تصويب • كليك شمال إطلاق • 1/2/3 أسلحة • R تعبئة • Esc خروج<br>
+  <strong>التليفون:</strong> عصاية الحركة شمال • زرار إطلاق يمين (دوس واضرب وأنت بتجري، أو اسحب عليه بنعومة)</p>
 
   <div class="panel">
     <h3>اللعب أونلاين — فريقين (بدون بوتات)</h3>
@@ -219,7 +223,7 @@
 
 <!-- شريط حفظ أماكن الأزرار -->
 <div id="layoutToolbar" class="hidden">
-  <span>اسحب الخريطة أو العصايات أو زر التعبئة لأي مكان يعجبك</span>
+  <span>اسحب الخريطة أو الأزرار لأي مكان يعجبك</span>
   <div class="toolbar-btns">
     <button id="saveLayoutBtn" type="button">حفظ الأماكن</button>
     <button id="resetLayoutBtn" type="button">افتراضي</button>
@@ -256,19 +260,23 @@
   <div id="msgToast"></div>
   <div id="crosshair"></div>
   <div id="minimapWrap" class="customizable"><canvas id="minimap" width="108" height="108"></canvas></div>
-  <div id="joystickZone" class="customizable"><div id="joystickKnob"></div></div>
-  <button id="reloadBtn" class="customizable">تعبئة</button>
-  <div id="fireZone" class="customizable"><div id="fireKnob">إطلاق</div></div>
+  <div id="joystickZone" class="customizable touch-only"><div id="joystickKnob"></div></div>
+  <button id="reloadBtn" class="customizable touch-only">تعبئة</button>
+  <button id="fireBtn" class="customizable touch-only" type="button">إطلاق</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <script>
+// اكتشاف الجهاز: لابتوب ولا موبايل
+const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+if (!isTouchDevice) document.body.classList.add('desktop-mode');
+
 const SOLO_TARGET_KILLS = 10;
 const TEAM_TARGET_KILLS = 20;
 let difficulty = 'medium';
 let customBotCount = 3;
-let myTeam = 'blue'; // 'blue' أو 'red'
+let myTeam = 'blue';
 
 const DIFF_CONFIG = {
   easy:   { label: 'سهل',   botSpeed: 3.2, fireCooldown: 1.5,  accuracy: 0.25, damage: 7 },
@@ -413,13 +421,12 @@ let yaw = 0, pitch = 0;
 const playerPos = new THREE.Vector3(0, 0, 26);
 const keys = {};
 let bots = [], bullets = [], pickups = [];
-let joyVec = { x: 0, y: 0 }, fireJoyVec = { x: 0, y: 0 }, firing = false, lastShot = 0;
+let joyVec = { x: 0, y: 0 }, firing = false, lastShot = 0;
 
-// === تعدد اللاعبين في نفس الغرفة (Host Relay) ===
 let peer = null, myId = '', currentRoomCode = '';
-let hostConn = null;        // للضيف فقط: اتصاله بالمضيف
-const clientConns = {};     // للمضيف فقط: { peerId: DataConnection }
-const remotePlayers = {};   // للجميع: { peerId: { team, mesh, targetPos, yaw } }
+let hostConn = null;
+const clientConns = {};
+const remotePlayers = {};
 let lastSync = 0;
 
 function showToast(text) {
@@ -449,8 +456,8 @@ function switchWeapon(key) {
 }
 
 // === نظام تخصيص وحفظ أماكن الخريطة والأزرار ===
-const LAYOUT_KEY = 'war3d_hud_layout_v1';
-const CUSTOM_IDS = ['minimapWrap', 'joystickZone', 'fireZone', 'reloadBtn'];
+const LAYOUT_KEY = 'war3d_hud_layout_v2';
+const CUSTOM_IDS = ['minimapWrap', 'joystickZone', 'fireBtn', 'reloadBtn'];
 let tempBackupLayout = {};
 
 function applySavedLayout() {
@@ -480,8 +487,9 @@ function snapshotLayout() {
   return snap;
 }
 function enterLayoutMode(fromStart = false) {
+  if (document.pointerLockElement) document.exitPointerLock();
   openedFromStart = fromStart; editingHud = true; firing = false;
-  resetJoy(); resetFireJoy();
+  resetJoy();
   tempBackupLayout = snapshotLayout();
   document.getElementById('startScreen').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
@@ -603,10 +611,7 @@ function ensureRemotePlayer(id, team) {
 }
 
 function removeRemotePlayer(id) {
-  if (remotePlayers[id]) {
-    scene.remove(remotePlayers[id].mesh);
-    delete remotePlayers[id];
-  }
+  if (remotePlayers[id]) { scene.remove(remotePlayers[id].mesh); delete remotePlayers[id]; }
 }
 
 function sendNet(msg) {
@@ -621,14 +626,9 @@ function sendNet(msg) {
 
 function handleNetData(data, senderPeerId) {
   if (!data || data.from === myId) return;
-
-  // المضيف يعيد إرسال الرسالة لباقي اللاعبين في الغرفة
   if (isHost) {
-    Object.entries(clientConns).forEach(([pid, c]) => {
-      if (pid !== senderPeerId && c.open) c.send(data);
-    });
+    Object.entries(clientConns).forEach(([pid, c]) => { if (pid !== senderPeerId && c.open) c.send(data); });
   }
-
   if (data.type === 'join') {
     ensureRemotePlayer(data.from, data.team);
     showToast(data.team === 'blue' ? 'انضم لاعب للفريق الأزرق' : 'انضم لاعب للفريق الأحمر');
@@ -637,25 +637,16 @@ function handleNetData(data, senderPeerId) {
     }
   } else if (data.type === 'move') {
     const rp = ensureRemotePlayer(data.from, data.team);
-    if (rp) {
-      rp.targetPos.set(data.p[0], 0, data.p[2]);
-      rp.yaw = data.y;
-    }
+    if (rp) { rp.targetPos.set(data.p[0], 0, data.p[2]); rp.yaw = data.y; }
   } else if (data.type === 'shoot') {
     shootBullet(new THREE.Vector3(...data.o), new THREE.Vector3(...data.d), false, data.s, data.dmg, data.team, data.from);
   } else if (data.type === 'kill') {
-    if (data.scores) {
-      teamScores = data.scores;
-    } else if (data.killerTeam) {
-      teamScores[data.killerTeam]++;
-    }
+    if (data.scores) teamScores = data.scores;
+    else if (data.killerTeam) teamScores[data.killerTeam]++;
     updateHUD();
-    if (teamScores.blue >= TEAM_TARGET_KILLS || teamScores.red >= TEAM_TARGET_KILLS) {
-      endTeamMatch();
-    }
+    if (teamScores.blue >= TEAM_TARGET_KILLS || teamScores.red >= TEAM_TARGET_KILLS) endTeamMatch();
   } else if (data.type === 'scores') {
-    teamScores = data.scores;
-    updateHUD();
+    teamScores = data.scores; updateHUD();
   } else if (data.type === 'leave') {
     removeRemotePlayer(data.from);
   }
@@ -745,14 +736,10 @@ function startGame(onlineMode = false, roomCode = '') {
   const teamScoreHud = document.getElementById('teamScoreHud');
 
   if (isOnline) {
-    roomHud.style.display = 'block';
-    roomHud.textContent = `الغرفة: ${roomCode}`;
-    scoreHud.style.display = 'none';
-    teamScoreHud.style.display = 'block';
+    roomHud.style.display = 'block'; roomHud.textContent = `الغرفة: ${roomCode}`;
+    scoreHud.style.display = 'none'; teamScoreHud.style.display = 'block';
   } else {
-    roomHud.style.display = 'none';
-    scoreHud.style.display = 'block';
-    teamScoreHud.style.display = 'none';
+    roomHud.style.display = 'none'; scoreHud.style.display = 'block'; teamScoreHud.style.display = 'none';
   }
 
   bots.forEach(b => scene.remove(b.mesh)); bots = [];
@@ -769,15 +756,14 @@ function startGame(onlineMode = false, roomCode = '') {
     sendNet({ type: 'join' });
     showToast(myTeam === 'blue' ? 'أنت في الفريق الأزرق! (بدون بوتات)' : 'أنت في الفريق الأحمر! (بدون بوتات)');
   } else {
-    playerPos.set(0, 0, 26);
-    yaw = 0; pitch = 0;
+    playerPos.set(0, 0, 26); yaw = 0; pitch = 0;
     for (let i = 0; i < customBotCount; i++) spawnBot();
-    showToast(`ضد ${customBotCount} بوت — المستوى: ${DIFF_CONFIG[difficulty].label}`);
+    showToast(isTouchDevice ? `ضد ${customBotCount} بوت` : 'اضغط على الشاشة للعب بالماوس والكيبورد');
   }
   playing = true; updateHUD();
+  if (!isTouchDevice && canvas.requestPointerLock) canvas.requestPointerLock();
 }
 
-// === إنشاء غرفة فريقين (المضيف) ===
 document.getElementById('hostBtn').addEventListener('click', () => {
   const code = 'WAR-' + Math.floor(1000 + Math.random() * 9000);
   document.getElementById('roomStatus').textContent = 'جاري إنشاء غرفة الفريقين...';
@@ -794,16 +780,11 @@ document.getElementById('hostBtn').addEventListener('click', () => {
   peer.on('connection', c => {
     clientConns[c.peer] = c;
     c.on('data', d => handleNetData(d, c.peer));
-    c.on('close', () => {
-      delete clientConns[c.peer];
-      removeRemotePlayer(c.peer);
-      sendNet({ type: 'leave', from: c.peer });
-    });
+    c.on('close', () => { delete clientConns[c.peer]; removeRemotePlayer(c.peer); sendNet({ type: 'leave', from: c.peer }); });
   });
   peer.on('error', err => { document.getElementById('roomStatus').textContent = `خطأ في الاتصال: ${err.type}`; });
 });
 
-// === الانضمام لغرفة فريقين (الضيف) ===
 document.getElementById('joinBtn').addEventListener('click', () => {
   const code = document.getElementById('roomInput').value.trim().toUpperCase();
   if (!code) { document.getElementById('roomStatus').textContent = 'اكتب كود الغرفة أولاً'; return; }
@@ -842,26 +823,25 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => keys[e.code] = false);
 
-let lastMouseX = null, lastMouseY = null;
+// === تحكم اللابتوب (الماوس والكيبورد) ===
 window.addEventListener('mousedown', e => {
   if (!playing || editingHud) return;
   if (e.target.closest('button') || e.target.closest('.customizable') || e.target.closest('#layoutToolbar')) return;
-  firing = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+  if (!isTouchDevice && document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+    canvas.requestPointerLock();
+  }
+  firing = true;
 });
-window.addEventListener('mouseup', () => { firing = false; lastMouseX = null; lastMouseY = null; });
+window.addEventListener('mouseup', () => { firing = false; });
 window.addEventListener('mousemove', e => {
   if (!playing || editingHud) return;
   if (document.pointerLockElement === canvas) {
-    yaw -= e.movementX * 0.0028;
-    pitch = Math.max(-0.6, Math.min(0.6, pitch - e.movementY * 0.0022));
-  } else if (lastMouseX !== null) {
-    const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
-    yaw -= dx * 0.005;
-    pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.004));
-    lastMouseX = e.clientX; lastMouseY = e.clientY;
+    yaw -= e.movementX * 0.0022;
+    pitch = Math.max(-0.6, Math.min(0.6, pitch - e.movementY * 0.0018));
   }
 });
 
+// === منطقة اللف بالسحب على التليفون (حساسية ناعمة ودقيقة) ===
 const lookZone = document.getElementById('lookZone');
 let lookTouchId = null, lastLookX = 0, lastLookY = 0;
 lookZone.addEventListener('touchstart', e => {
@@ -875,8 +855,8 @@ lookZone.addEventListener('touchmove', e => {
   for (const t of e.changedTouches) {
     if (t.identifier === lookTouchId) {
       const dx = t.clientX - lastLookX, dy = t.clientY - lastLookY;
-      yaw -= dx * 0.0065;
-      pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.005));
+      yaw -= dx * 0.0038;
+      pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.003));
       lastLookX = t.clientX; lastLookY = t.clientY;
     }
   }
@@ -884,6 +864,7 @@ lookZone.addEventListener('touchmove', e => {
 lookZone.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === lookTouchId) lookTouchId = null; });
 lookZone.addEventListener('touchcancel', () => lookTouchId = null);
 
+// === عصاية الحركة (الشمال) ===
 const joyZone = document.getElementById('joystickZone'), joyKnob = document.getElementById('joystickKnob');
 let joyTouchId = null;
 function updateJoy(clientX, clientY) {
@@ -900,24 +881,43 @@ joyZone.addEventListener('touchmove', e => { if (editingHud) return; e.preventDe
 joyZone.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === joyTouchId) resetJoy(); });
 joyZone.addEventListener('touchcancel', resetJoy);
 
-const fireZone = document.getElementById('fireZone'), fireKnob = document.getElementById('fireKnob');
-let fireTouchId = null, fireMouseDown = false;
-function updateFireJoy(clientX, clientY) {
-  const rect = fireZone.getBoundingClientRect();
-  let dx = clientX - (rect.left + rect.width / 2), dy = clientY - (rect.top + rect.height / 2);
-  const dist = Math.hypot(dx, dy), max = 38;
-  if (dist > max) { dx = (dx / dist) * max; dy = (dy / dist) * max; }
-  fireKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-  fireJoyVec = { x: dx / max, y: dy / max };
+// === زرار إطلاق النار الهادئ (يضرب وأنت بتجري + يلف بنعومة لو سحبت صباعك عليه) ===
+const fireBtn = document.getElementById('fireBtn');
+let fireTouchId = null, lastFireX = 0, lastFireY = 0;
+
+fireBtn.addEventListener('touchstart', e => {
+  if (editingHud) return;
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  fireTouchId = t.identifier;
+  lastFireX = t.clientX; lastFireY = t.clientY;
+  firing = true;
+  fireBtn.classList.add('pressing');
+});
+fireBtn.addEventListener('touchmove', e => {
+  if (editingHud) return;
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === fireTouchId) {
+      const dx = t.clientX - lastFireX, dy = t.clientY - lastFireY;
+      // حساسية ناعمة جداً للتصويب الدقيق على العدو
+      yaw -= dx * 0.0032;
+      pitch = Math.max(-0.6, Math.min(0.6, pitch - dy * 0.0026));
+      lastFireX = t.clientX; lastFireY = t.clientY;
+    }
+  }
+});
+function stopFireTouch(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === fireTouchId) {
+      fireTouchId = null;
+      firing = false;
+      fireBtn.classList.remove('pressing');
+    }
+  }
 }
-function resetFireJoy() { fireTouchId = null; fireMouseDown = false; firing = false; fireKnob.style.transform = 'translate(0,0)'; fireJoyVec = { x: 0, y: 0 }; }
-fireZone.addEventListener('touchstart', e => { if (editingHud) return; e.preventDefault(); const t = e.changedTouches[0]; fireTouchId = t.identifier; firing = true; updateFireJoy(t.clientX, t.clientY); });
-fireZone.addEventListener('touchmove', e => { if (editingHud) return; e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === fireTouchId) updateFireJoy(t.clientX, t.clientY); });
-fireZone.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === fireTouchId) resetFireJoy(); });
-fireZone.addEventListener('touchcancel', resetFireJoy);
-fireZone.addEventListener('mousedown', e => { if (editingHud) return; e.stopPropagation(); fireMouseDown = true; firing = true; updateFireJoy(e.clientX, e.clientY); });
-window.addEventListener('mousemove', e => { if (!fireMouseDown || !playing || editingHud) return; updateFireJoy(e.clientX, e.clientY); });
-window.addEventListener('mouseup', () => { if (fireMouseDown) resetFireJoy(); });
+fireBtn.addEventListener('touchend', stopFireTouch);
+fireBtn.addEventListener('touchcancel', stopFireTouch);
 
 document.getElementById('reloadBtn').addEventListener('touchstart', e => { if (editingHud) return; e.preventDefault(); startReload(); });
 document.getElementById('reloadBtn').addEventListener('click', e => { if (editingHud) return; e.stopPropagation(); startReload(); });
@@ -927,14 +927,10 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   if (playing && !editingHud) {
-    if (fireJoyVec.x !== 0 || fireJoyVec.y !== 0) {
-      yaw -= fireJoyVec.x * 2.6 * dt;
-      pitch = Math.max(-0.6, Math.min(0.6, pitch - fireJoyVec.y * 1.4 * dt));
-    }
-    if (keys['ArrowLeft']) yaw += 2.2 * dt;
-    if (keys['ArrowRight']) yaw -= 2.2 * dt;
-    if (keys['ArrowUp']) pitch = Math.min(0.6, pitch + 1.5 * dt);
-    if (keys['ArrowDown']) pitch = Math.max(-0.6, pitch - 1.5 * dt);
+    if (keys['ArrowLeft']) yaw += 2.0 * dt;
+    if (keys['ArrowRight']) yaw -= 2.0 * dt;
+    if (keys['ArrowUp']) pitch = Math.min(0.6, pitch + 1.3 * dt);
+    if (keys['ArrowDown']) pitch = Math.max(-0.6, pitch - 1.3 * dt);
 
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -951,7 +947,6 @@ function animate() {
     camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
     if (firing) playerFire();
 
-    // تحريك اللاعبين الأونلاين بسلاسة
     Object.values(remotePlayers).forEach(rp => {
       rp.mesh.position.lerp(rp.targetPos, 0.3);
       rp.mesh.rotation.y = rp.yaw + Math.PI;
@@ -1011,7 +1006,6 @@ function animate() {
             }
           }
         } else {
-          // في الأونلاين: منع النيران الصديقة (الطلقة لا تصيب أعضاء نفس الفريق)
           for (const rp of Object.values(remotePlayers)) {
             if (rp.team === myTeam) continue;
             if (b.mesh.position.distanceTo(rp.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0))) < 0.9) {
@@ -1021,7 +1015,6 @@ function animate() {
           }
         }
       } else if (!remove && !b.fromPlayer) {
-        // منع النيران الصديقة: لا تتضرر من طلقات نفس فريقك
         const friendlyFire = isOnline && b.team === myTeam;
         if (!friendlyFire && b.mesh.position.distanceTo(playerPos.clone().add(new THREE.Vector3(0, 1.2, 0))) < 0.8) {
           hp -= b.damage; remove = true; updateHUD();
